@@ -1,8 +1,12 @@
-from sqlalchemy import (
-    Column, Integer, String, Numeric, DateTime, Text, ForeignKey, JSON
-)
+import os
+from sqlalchemy import Column, Integer, String, Numeric, DateTime, Text, ForeignKey
 from sqlalchemy.sql import func
 from traceapp.db import Base
+
+if os.getenv("DATABASE_URL", "").startswith("postgresql"):
+    from sqlalchemy.dialects.postgresql import JSONB as JSONType
+else:
+    from sqlalchemy import JSON as JSONType
 
 class Trade(Base):
     __tablename__ = "trades"
@@ -20,9 +24,9 @@ class BiasAudit(Base):
     __tablename__ = "bias_audits"
     id = Column(Integer, primary_key=True)
     trade_id = Column(Integer, ForeignKey("trades.id"))
-    bias_types = Column(JSON)
+    bias_types = Column(JSONType)
     bias_score = Column(Numeric(4, 2))
-    agent_verdicts = Column(JSON)
+    agent_verdicts = Column(JSONType)
     final_verdict = Column(Text)
     audited_at = Column(DateTime(timezone=True), server_default=func.now())
 
