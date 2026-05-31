@@ -3,6 +3,7 @@ import respx
 import pytest
 from traceapp.clients.clova import ClovaClient
 from traceapp.clients.krx import KrxMarketProvider
+from traceapp.clients.naver_news import NaverNewsClient
 
 @respx.mock
 async def test_clova_chat_returns_text():
@@ -35,3 +36,16 @@ def test_krx_fetch_quote_computes_market_ctx():
 def test_krx_fetch_quote_empty_returns_empty_dict():
     provider = KrxMarketProvider(raw_fetcher=lambda t, s, e: [])
     assert provider.fetch_quote("005930", start="20250601", end="20260531") == {}
+
+@respx.mock
+async def test_naver_news_search_returns_titles():
+    respx.get("https://openapi.naver.com/v1/search/news.json").mock(
+        return_value=httpx.Response(200, json={"items": [
+            {"title": "삼성전자 <b>실적</b> 호조", "description": "...", "link": "u"},
+        ]})
+    )
+    client = NaverNewsClient(client_id="i", client_secret="s")
+    items = await client.search("삼성전자", display=5)
+    assert len(items) == 1
+    assert "실적" in items[0]["title"]
+    assert "<b>" not in items[0]["title"]
