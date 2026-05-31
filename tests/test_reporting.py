@@ -14,3 +14,15 @@ def test_render_audit_report_contains_data():
     assert "FOMO" in html
     assert "고위험 매매입니다." in html
     assert "9.0" in html
+
+from unittest.mock import AsyncMock, patch
+from traceapp.reporting.pdf_renderer import html_to_pdf
+
+async def test_html_to_pdf_invokes_playwright(tmp_path):
+    out = tmp_path / "report.pdf"
+    with patch("traceapp.reporting.pdf_renderer._render", new=AsyncMock()) as mock_render:
+        await html_to_pdf("<html><body>hi</body></html>", str(out))
+        mock_render.assert_awaited_once()
+        args = mock_render.await_args.args
+        assert args[0] == "<html><body>hi</body></html>"
+        assert args[1] == str(out)
