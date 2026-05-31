@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><title>TRACE 테스트 매뉴얼</title>
+<style>
+  body { font-family:'Inter','Noto Sans KR',sans-serif; padding:40px;
+         color:#1a1a1a; line-height:1.6; }
+  h1 { letter-spacing:-0.02em; } h2 { margin-top:32px; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  th,td { border:1px solid #ddd; padding:10px; text-align:left; font-size:14px; vertical-align:top; }
+  th { background:#f5f5f5; }
+  code { background:#f0f0f0; padding:2px 5px; border-radius:4px; }
+  ol { margin-top:12px; }
+</style>
+</head>
+<body>
+  <h1>TRACE 테스트 매뉴얼</h1>
+
+  <h2>1. 시스템 환경 명세</h2>
+  <ul>
+    {% for k, v in env.items() %}<li><strong>{{ k }}</strong>: {{ v }}</li>{% endfor %}
+  </ul>
+
+  <h2>2. OMC 에이전트 단위 테스트</h2>
+  <table>
+    <tr><th>TC</th><th>에이전트</th><th>입력</th><th>기대 출력</th></tr>
+    {% for c in cases %}
+    <tr><td>{{ c.id }}</td><td>{{ c.agent }}</td><td>{{ c.input }}</td><td><code>{{ c.expected }}</code></td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>3. 재현 절차 (Reproduction Steps)</h2>
+  <ol>{% for step in repro %}<li>{{ step }}</li>{% endfor %}</ol>
+</body>
+</html>

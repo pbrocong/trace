@@ -26,3 +26,17 @@ async def test_html_to_pdf_invokes_playwright(tmp_path):
         args = mock_render.await_args.args
         assert args[0] == "<html><body>hi</body></html>"
         assert args[1] == str(out)
+
+from traceapp.reporting.test_manual import build_test_manual, TEST_CASES
+
+def test_test_cases_defined():
+    ids = [tc["id"] for tc in TEST_CASES]
+    assert "TC-001" in ids and "TC-005" in ids
+    assert len(TEST_CASES) >= 5
+
+def test_build_test_manual_renders_all_cases():
+    html = build_test_manual(env_info={"python": "3.11", "ncp_server": "Standard 2vCPU"})
+    assert "TC-001" in html
+    assert "Bias Detector" in html
+    assert "재현 절차" in html
+    assert "3.11" in html
