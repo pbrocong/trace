@@ -22,3 +22,8 @@
 
 ## 전체 테스트 실행
 `pytest -v`  → 전체 PASS 확인
+
+## 범위 메모 (Scope)
+- NAVER 뉴스 → CLOVA Summary/Sentiment 체인은 클라이언트(`naver_news.py`)까지 구현되어 있으나,
+  현재 감사 MVP의 라이브 경로에는 미연결(deferred). Agent 3(Market Contextor)는 pykrx 시세
+  데이터로 동작한다. 뉴스 센티먼트 연동은 후속 확장 항목.
