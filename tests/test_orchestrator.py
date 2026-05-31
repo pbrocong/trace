@@ -29,3 +29,21 @@ async def test_orchestrator_full_audit():
     assert result["risk_tag"] == "HIGH_RISK"
     assert result["agent_verdicts"]["agent1"]["confidence"] == 0.9
     assert "agent2" in result["agent_verdicts"]
+
+async def test_orchestrator_degrades_on_agent_failure():
+    class FlakyClova:
+        async def chat(self, model, system, user, max_tokens=512):
+            # synth prompt mentions all three analysts; match it first by its unique role marker
+            if "최종 판정관" in system:
+                return '{"final_verdict": "v", "improvement_memo": "m"}'
+            if "악마의 변호인" in system:
+                raise RuntimeError("CLOVA down")
+            if "편향 감지 전문가" in system:
+                return '{"bias_types": [], "confidence": 0.0}'
+            if "시장 맥락 분석가" in system:
+                return '{"market_alignment": "NEUTRAL"}'
+            return '{"final_verdict": "v", "improvement_memo": "m"}'
+    orch = AuditOrchestrator(FlakyClova())
+    result = await orch.audit(reason_memo="x", emotion_tag="NEUTRAL", trade_type="BUY", market_ctx={})
+    assert result["agent_verdicts"]["agent2"]["weakness_score"] == 0.0
+    assert "risk_tag" in result

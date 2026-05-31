@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 class TradeCreate(BaseModel):
     ticker: str
@@ -14,13 +14,11 @@ class TradeCreate(BaseModel):
 
 class TradeOut(TradeCreate):
     id: int
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class AuditOut(BaseModel):
     trade_id: int
     bias_types: list[str]
     bias_score: float
     final_verdict: str
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

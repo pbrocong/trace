@@ -10,7 +10,11 @@ router = APIRouter(prefix="/trades", tags=["trades"])
 def create_trade(payload: TradeCreate, db: Session = Depends(get_db)):
     trade = Trade(**payload.model_dump())
     db.add(trade)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(trade)
     return trade
 
