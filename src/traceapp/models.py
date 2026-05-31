@@ -1,12 +1,12 @@
-import os
-from sqlalchemy import Column, Integer, String, Numeric, DateTime, Text, ForeignKey
+from sqlalchemy import (
+    Column, Integer, String, Numeric, DateTime, Text, ForeignKey, Boolean, JSON
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.sql import func
 from traceapp.db import Base
 
-if os.getenv("DATABASE_URL", "").startswith("postgresql"):
-    from sqlalchemy.dialects.postgresql import JSONB as JSONType
-else:
-    from sqlalchemy import JSON as JSONType
+# Single source of truth: SQLAlchemy picks JSONB on PostgreSQL, JSON elsewhere (SQLite tests).
+JSONType = JSON().with_variant(JSONB(), "postgresql")
 
 class Trade(Base):
     __tablename__ = "trades"
@@ -28,6 +28,8 @@ class BiasAudit(Base):
     bias_score = Column(Numeric(4, 2))
     agent_verdicts = Column(JSONType)
     final_verdict = Column(Text)
+    improvement_memo = Column(Text)
+    conflict = Column(Boolean, default=False)
     audited_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class WatchlistNote(Base):

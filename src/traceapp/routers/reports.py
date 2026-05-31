@@ -23,6 +23,8 @@ def dashboard(db: Session = Depends(get_db)):
                          else "LOGICAL" if float(audit.bias_score) <= 2
                          else "MODERATE"),
             "final_verdict": audit.final_verdict or "",
+            "improvement_memo": audit.improvement_memo or "",
+            "conflict": bool(audit.conflict),
             "agent_verdicts": audit.agent_verdicts or {},
         })
     period = (f"{audits[-1]['traded_at']} ~ {audits[0]['traded_at']}"

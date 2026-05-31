@@ -46,6 +46,7 @@
       {{ a.traded_at }} · 편향: {{ a.bias_types | join(", ") or "없음" }}
     </div>
     <div class="verdict">{{ a.final_verdict }}</div>
+    {% if a.improvement_memo %}<div class="verdict" style="color:var(--muted);font-size:13px;">개선 제안: {{ a.improvement_memo }}</div>{% endif %}
     <div class="agents">
       Agent1 확신도 {{ a.agent_verdicts.agent1.confidence }} ·
       Agent2 취약성 {{ a.agent_verdicts.agent2.weakness_score }} ·
