@@ -55,3 +55,15 @@ def test_misalignment_mapping():
     assert MISALIGNMENT["AGAINST"] == 2.0
     assert MISALIGNMENT["NEUTRAL"] == 1.0
     assert MISALIGNMENT["WITH"] == 0.0
+
+from traceapp.agents.synthesizer import normalize_score, risk_tag
+
+def test_normalize_score_to_0_10():
+    assert normalize_score(1.2) == 10.0
+    assert normalize_score(0.0) == 0.0
+    assert normalize_score(0.6) == 5.0
+
+def test_risk_tag_thresholds():
+    assert risk_tag(8.5) == "HIGH_RISK"
+    assert risk_tag(1.0) == "LOGICAL"
+    assert risk_tag(5.0) == "MODERATE"
