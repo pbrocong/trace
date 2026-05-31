@@ -1,0 +1,7 @@
+[
+  {"ticker":"005930","trade_type":"BUY","price":70000,"quantity":10,"traded_at":"2026-05-02T09:30:00Z","reason_memo":"실적 발표 좋고 외인 순매수 지속, 분할 1차","emotion_tag":"CONFIDENT"},
+  {"ticker":"000660","trade_type":"BUY","price":180000,"quantity":3,"traded_at":"2026-05-08T10:15:00Z","reason_memo":"다들 HBM 얘기하길래 놓칠까봐 급하게 풀매수","emotion_tag":"FOMO"},
+  {"ticker":"035720","trade_type":"SELL","price":48000,"quantity":20,"traded_at":"2026-05-12T13:40:00Z","reason_memo":"-15% 더는 못 버티겠어서 손절","emotion_tag":"ANXIOUS"},
+  {"ticker":"051910","trade_type":"BUY","price":420000,"quantity":1,"traded_at":"2026-05-19T11:00:00Z","reason_memo":"52주 신고가지만 무조건 더 간다","emotion_tag":"CONFIDENT"},
+  {"ticker":"207940","trade_type":"BUY","price":810000,"quantity":1,"traded_at":"2026-05-26T14:20:00Z","reason_memo":"밸류에이션 부담되지만 장기 분할 2차","emotion_tag":"NEUTRAL"}
+]
