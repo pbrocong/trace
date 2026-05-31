@@ -24,8 +24,14 @@ htmlcov/
 .idea/
 .vscode/
 
-# OMC state
+# OMC / Claude state
 .omc/
+.claude/
+
+# Smoke / verify artifacts
+smoke*.db
+smoke_*.html
+verify_*.pdf
 
 # Playwright
 playwright-report/

@@ -11,6 +11,9 @@
 
 ## Windows 주의
 - pykrx 라이브 호출 시 `PYTHONIOENCODING=utf-8` 환경변수 필요 (한글 출력 인코딩)
+- PDF 생성(Playwright)은 `greenlet==3.1.1` 필요. greenlet 3.5.x는 Python 3.13/Windows에서
+  `ImportError: DLL load failed _greenlet`로 실패하므로 pyproject에 핀 고정됨.
+  증상 발생 시 `pip install --force-reinstall "greenlet==3.1.1"`.
 
 ## NCP 전체 재현 (평가용)
 1. deploy/ncp-setup.md 따라 인프라 구성 (2-Tier: Public LB·Server / Private Cloud DB)
