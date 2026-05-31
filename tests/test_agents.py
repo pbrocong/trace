@@ -36,3 +36,22 @@ async def test_bias_detector_defaults_on_empty():
     result = await agent.run(reason_memo="", emotion_tag="NEUTRAL")
     assert result["bias_types"] == []
     assert result["confidence"] == 0.0
+
+from traceapp.agents.synthesizer import compute_bias_score, MISALIGNMENT
+
+def test_compute_bias_score_with_alignment():
+    score = compute_bias_score(
+        confidence=1.0, weakness_score=1.0, market_alignment="AGAINST"
+    )
+    assert score == pytest.approx(0.4 + 0.4 + 0.4)
+
+def test_compute_bias_score_clean_trade():
+    score = compute_bias_score(
+        confidence=0.0, weakness_score=0.0, market_alignment="WITH"
+    )
+    assert score == 0.0
+
+def test_misalignment_mapping():
+    assert MISALIGNMENT["AGAINST"] == 2.0
+    assert MISALIGNMENT["NEUTRAL"] == 1.0
+    assert MISALIGNMENT["WITH"] == 0.0
