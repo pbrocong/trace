@@ -8,7 +8,11 @@ class KrxMarketProvider:
 
     @staticmethod
     def _pykrx_fetch(ticker: str, start: str, end: str) -> list[dict]:
-        from pykrx import stock
+        import contextlib, io
+        # pykrx 1.2.8 prints a benign "KRX 로그인 실패" banner to stdout on import;
+        # OHLCV fetch works fine without credentials, so swallow the misleading line.
+        with contextlib.redirect_stdout(io.StringIO()):
+            from pykrx import stock
         df = stock.get_market_ohlcv(start, end, ticker)
         records = []
         for _, row in df.iterrows():
