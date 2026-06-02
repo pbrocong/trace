@@ -32,6 +32,8 @@ htmlcov/
 smoke*.db
 smoke_*.html
 verify_*.pdf
+*.png
+live_dashboard.html
 
 # Playwright
 playwright-report/
