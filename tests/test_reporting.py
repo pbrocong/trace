@@ -15,6 +15,20 @@ def test_render_audit_report_contains_data():
     assert "고위험 매매입니다." in html
     assert "9.0" in html
 
+
+def test_render_audit_report_tolerates_missing_agent_keys():
+    # a row with an incomplete agent_verdicts dict must not 500 the whole report
+    audits = [{
+        "ticker_label": "종목 #1", "traded_at": "2026-05-01",
+        "bias_types": [], "bias_score": 1.0, "risk_tag": "LOGICAL",
+        "final_verdict": "정상", "improvement_memo": "",
+        "agent_verdicts": {"agent3": {"market_alignment": "WITH"}},
+    }]
+    html = render_audit_report(audits, period="2026.05.01 ~ 2026.05.01")
+    assert "정상" in html
+    assert "WITH" in html
+    assert "-" in html  # missing agent1/agent2 degrade to placeholder
+
 from unittest.mock import AsyncMock, patch
 from traceapp.reporting.pdf_renderer import html_to_pdf
 

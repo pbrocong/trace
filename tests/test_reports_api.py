@@ -34,3 +34,38 @@ def test_get_dashboard_html():
     assert "text/html" in resp.headers["content-type"]
     assert "TRACE" in resp.text
     assert "FOMO" in resp.text
+
+
+async def _fake_pdf(html, path):
+    # stand in for Playwright so the API can be tested without Chromium
+    with open(path, "wb") as f:
+        f.write(b"%PDF-1.4 fake-render")
+    return path
+
+
+def test_get_report_pdf(monkeypatch):
+    client = _client()
+    monkeypatch.setattr("traceapp.routers.reports.html_to_pdf", _fake_pdf)
+    resp = client.get("/reports/pdf")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "application/pdf"
+    assert resp.content.startswith(b"%PDF")
+    assert "attachment" in resp.headers.get("content-disposition", "")
+
+
+def test_get_test_manual_html():
+    client = _client()
+    resp = client.get("/reports/test-manual")
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+    assert "TC-001" in resp.text
+    assert "재현 절차" in resp.text
+
+
+def test_get_test_manual_pdf(monkeypatch):
+    client = _client()
+    monkeypatch.setattr("traceapp.routers.reports.html_to_pdf", _fake_pdf)
+    resp = client.get("/reports/test-manual/pdf")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "application/pdf"
+    assert resp.content.startswith(b"%PDF")
