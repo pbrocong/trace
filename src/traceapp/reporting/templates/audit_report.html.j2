@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>TRACE 감사 리포트</title>
+<style>
+  :root { --bg:#0F0F0F; --card:#1A1A1A; --txt:#EDEDED; --muted:#888;
+          --red:#E5484D; --orange:#F5A623; --green:#30A46C; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--txt);
+         font-family:'Inter','Noto Sans KR',sans-serif; padding:40px; }
+  h1 { font-size:28px; letter-spacing:-0.02em; margin-bottom:4px; }
+  .period { color:var(--muted); margin-bottom:32px; }
+  .summary { display:flex; gap:16px; margin-bottom:32px; }
+  .stat { background:var(--card); border-radius:14px; padding:20px 24px; flex:1;
+          box-shadow:0 1px 3px rgba(0,0,0,.4); }
+  .stat .label { color:var(--muted); font-size:13px; }
+  .stat .value { font-size:30px; font-weight:600; margin-top:6px; }
+  .card { background:var(--card); border-radius:14px; padding:24px;
+          margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.4); }
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px;
+           font-size:12px; font-weight:600; }
+  .HIGH_RISK { background:rgba(229,72,77,.15); color:var(--red); }
+  .MODERATE  { background:rgba(245,166,35,.15); color:var(--orange); }
+  .LOGICAL   { background:rgba(48,164,108,.15); color:var(--green); }
+  .verdict { margin-top:14px; line-height:1.6; }
+  .agents { margin-top:14px; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+  <h1>TRACE — 투자 행동 편향 감사 리포트</h1>
+  <div class="period">분석 기간: {{ period }}</div>
+
+  <div class="summary">
+    <div class="stat"><div class="label">총 감사 매매</div><div class="value">{{ total }}건</div></div>
+    <div class="stat"><div class="label">평균 편향 점수</div><div class="value">{{ avg_score }}</div></div>
+  </div>
+
+  {% for a in audits %}
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>{{ a.ticker_label }}</strong>
+      <span class="badge {{ a.risk_tag }}">{{ a.risk_tag }} · {{ a.bias_score }}</span>
+    </div>
+    <div style="color:var(--muted);font-size:13px;margin-top:4px;">
+      {{ a.traded_at }} · 편향: {{ a.bias_types | join(", ") or "없음" }}
+    </div>
+    <div class="verdict">{{ a.final_verdict }}</div>
+    {% if a.improvement_memo %}<div class="verdict" style="color:var(--muted);font-size:13px;">개선 제안: {{ a.improvement_memo }}</div>{% endif %}
+    <div class="agents">
+      Agent1 확신도 {{ a.agent_verdicts.get('agent1', {}).get('confidence', '-') }} ·
+      Agent2 취약성 {{ a.agent_verdicts.get('agent2', {}).get('weakness_score', '-') }} ·
+      Agent3 시장정합 {{ a.agent_verdicts.get('agent3', {}).get('market_alignment', '-') }}
+    </div>
+  </div>
+  {% endfor %}
+</body>
+</html>
