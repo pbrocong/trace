@@ -21,9 +21,12 @@ class AuditOrchestrator:
             return_exceptions=True,
         )
         a1, a2, a3 = results
-        if isinstance(a1, Exception): a1 = {"bias_types": [], "confidence": 0.0}
-        if isinstance(a2, Exception): a2 = {"counter_arguments": [], "weakness_score": 0.0}
-        if isinstance(a3, Exception): a3 = {"market_alignment": "NEUTRAL", "context_summary": ""}
+        if isinstance(a1, Exception):
+            a1 = {"bias_types": [], "confidence": 0.0}
+        if isinstance(a2, Exception):
+            a2 = {"counter_arguments": [], "weakness_score": 0.0}
+        if isinstance(a3, Exception):
+            a3 = {"market_alignment": "NEUTRAL", "context_summary": ""}
         final = await self.synth.run(a1, a2, a3)
         final["agent_verdicts"] = {"agent1": a1, "agent2": a2, "agent3": a3}
         return final

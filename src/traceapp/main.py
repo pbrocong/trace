@@ -2,12 +2,13 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from traceapp import models  # noqa: F401 — registers ORM classes on Base.metadata
-from traceapp.routers import trades, audit, reports
+from traceapp.routers import trades, audit, reports, tickers
 
 app = FastAPI(title="TRACE", version="0.1.0")
 app.include_router(trades.router)
 app.include_router(audit.router)
 app.include_router(reports.router)
+app.include_router(tickers.router)
 
 _APP_PAGE = (Path(__file__).parent / "reporting" / "templates" / "app.html").read_text(encoding="utf-8")
 

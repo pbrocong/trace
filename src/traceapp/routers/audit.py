@@ -1,15 +1,15 @@
-from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from traceapp.db import get_db
 from traceapp.config import get_settings
-from traceapp.models import Trade, BiasAudit, MarketCache
+from traceapp.models import Trade, BiasAudit
 from traceapp.anonymize import build_payload, redact_result
 from traceapp.agents.orchestrator import AuditOrchestrator
 from traceapp.agents.news_analyzer import NewsAnalyzer
 from traceapp.clients.clova import ClovaClient
 from traceapp.clients.krx import KrxMarketProvider
 from traceapp.clients.naver_news import NaverNewsClient
+from traceapp.clients import ticker_directory
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 
@@ -38,44 +38,27 @@ async def run_audit(trade_id: int, db: Session = Depends(get_db),
     if trade is None:
         raise HTTPException(404, "trade not found")
 
+    # 실시간(최신 거래일) 시세 + 진입가 대비 수익률.
+    # 과거: end=매매일 기준이라 '매매 당시' 가격만 봤음 → 현재가/손익 미반영.
+    entry_price = float(trade.price)
     market_ctx = {}
-    cache = db.get(MarketCache, trade.ticker)
-    if cache and cache.high_52w:
-        market_ctx = {
-            "price_vs_52w_high": float(cache.current_price) / float(cache.high_52w),
-            "volume_ratio": float(cache.volume_ratio or 0),
-        }
-    else:
-        try:
-            start = (trade.traded_at - timedelta(days=365)).strftime("%Y%m%d")
-            end = trade.traded_at.strftime("%Y%m%d")
-            quote = market.fetch_quote(trade.ticker, start=start, end=end)
-            if quote:
-                market_ctx = {
-                    "price_vs_52w_high": quote["price_vs_52w_high"],
-                    "volume_ratio": quote["volume_ratio"],
-                }
-                db.merge(MarketCache(
-                    ticker=trade.ticker,
-                    current_price=quote["current_price"],
-                    high_52w=quote["high_52w"],
-                    low_52w=quote["low_52w"],
-                    volume_ratio=quote["volume_ratio"],
-                ))
-                db.commit()
-        except Exception:
-            market_ctx = {}  # graceful: 시세 없이 텍스트 편향만 분석 (spec fallback)
+    try:
+        market_ctx = market.current_context(trade.ticker, entry_price=entry_price) or {}
+    except Exception:
+        market_ctx = {}  # graceful: 시세 없이 텍스트 편향만 분석 (spec fallback)
 
     payload = build_payload(trade, market_ctx)
 
     news_ctx = None
+    company = ticker_directory.name_of(trade.ticker) or trade.ticker
     redact_terms: list[str] = []
     if news is not None:
         try:
-            name = market.ticker_name(trade.ticker) or trade.ticker
+            name = market.ticker_name(trade.ticker) or company
+            company = name
             news_ctx = await news.analyze(name) or None
             if news_ctx:
-                # 뉴스가 실제로 붙은 경우에만 실제 종목명/티커가 결과 텍스트에 섞일 수 있음
+                # 뉴스 경유로 실제 종목명/티커가 결과 텍스트에 섞일 수 있음
                 redact_terms = [name, trade.ticker]
         except Exception:
             news_ctx = None  # graceful: 뉴스 없이 시세만으로 맥락 분석
@@ -88,23 +71,17 @@ async def run_audit(trade_id: int, db: Session = Depends(get_db),
         news_ctx=news_ctx,
     )
 
-    if redact_terms:
-        # 영속화 전 익명화: 뉴스 경유로 들어온 실제 종목명을 제거해 trade_hash 익명화 유지
-        result = redact_result(result, redact_terms)
-
+    # 영속화: 익명화(클라우드 일관성) — 뉴스 경유로 들어온 실제 종목명을
+    # 제거해 SHA-256 trade_hash 익명화를 유지한다.
+    persisted = redact_result(result, redact_terms) if redact_terms else result
     audit = BiasAudit(
         trade_id=trade.id,
-        bias_types=result["bias_types"],
-        bias_score=result["bias_score"],
-        # PRIVACY: result is run through redact_result() above when news ran,
-        # stripping the real company name/ticker from agent_verdicts and the
-        # verdict text so the persisted (and cloud-uploadable) bias_audits row
-        # stays consistent with the SHA-256 trade_hash. Residual indirect
-        # signals in news content are out of scope (see spec §익명화).
-        agent_verdicts=result["agent_verdicts"],
-        final_verdict=result["final_verdict"],
-        improvement_memo=result.get("improvement_memo", ""),
-        conflict=result.get("conflict", False),
+        bias_types=persisted["bias_types"],
+        bias_score=persisted["bias_score"],
+        agent_verdicts=persisted["agent_verdicts"],
+        final_verdict=persisted["final_verdict"],
+        improvement_memo=persisted.get("improvement_memo", ""),
+        conflict=persisted.get("conflict", False),
     )
     db.add(audit)
     try:
@@ -112,4 +89,11 @@ async def run_audit(trade_id: int, db: Session = Depends(get_db),
     except Exception:
         db.rollback()
         raise
-    return result
+
+    # 사용자 응답: 본인 매매이므로 실명 + 실시간 시세 + 뉴스를 그대로 표시.
+    rich = dict(result)
+    rich["ticker"] = trade.ticker
+    rich["company"] = company
+    rich["market"] = market_ctx
+    rich["news"] = news_ctx
+    return rich

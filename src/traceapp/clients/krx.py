@@ -1,5 +1,6 @@
 import contextlib
 import io
+from datetime import datetime, timedelta
 from typing import Callable, Optional
 
 
@@ -21,8 +22,9 @@ class KrxMarketProvider:
     def _pykrx_fetch(ticker: str, start: str, end: str) -> list[dict]:
         df = _silenced_pykrx().get_market_ohlcv(start, end, ticker)
         records = []
-        for _, row in df.iterrows():
+        for idx, row in df.iterrows():
             records.append({
+                "date": idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx),
                 "close": float(row["종가"]),
                 "high": float(row["고가"]),
                 "low": float(row["저가"]),
@@ -51,6 +53,26 @@ class KrxMarketProvider:
             "current_price": current,
             "high_52w": high_52w,
             "low_52w": low_52w,
+            "as_of": records[-1].get("date"),
             "volume_ratio": (last_vol / avg_vol) if avg_vol else 0.0,
             "price_vs_52w_high": (current / high_52w) if high_52w else 0.0,
         }
+
+    def current_context(self, ticker: str, entry_price: Optional[float] = None,
+                        lookback_days: int = 400, today: Optional[str] = None) -> dict:
+        """오늘(최신 거래일) 기준 실시간 시세 맥락 + 진입가 대비 수익률.
+
+        기존 fetch_quote 는 호출부가 end=매매일 을 주면 '매매 당시' 가격만 봤다.
+        여기서는 end 를 오늘로 고정해 최신 종가를 현재가로 쓰고, 진입가 대비
+        수익률을 함께 계산한다. (KRX 시계열은 미래 end 를 줘도 최신까지 반환)
+        """
+        end = today or datetime.now().strftime("%Y%m%d")
+        start = (datetime.strptime(end, "%Y%m%d") - timedelta(days=lookback_days)).strftime("%Y%m%d")
+        q = self.fetch_quote(ticker, start=start, end=end)
+        if not q:
+            return {}
+        if entry_price:
+            entry = float(entry_price)
+            q["entry_price"] = entry
+            q["return_pct"] = round((q["current_price"] - entry) / entry * 100, 2) if entry else None
+        return q

@@ -35,9 +35,14 @@ class NewsAnalyzer:
         if label not in _LABELS:
             label = "NEUTRAL"
 
+        headlines = [
+            {"title": it.get("title", ""), "link": it.get("link", "")}
+            for it in items[:5]
+        ]
         return {
             "news_summary": parsed.get("news_summary", ""),
             "sentiment_score": score,
             "sentiment_label": label,
             "article_count": len(items),
+            "headlines": headlines,
         }

@@ -16,6 +16,6 @@ def test_index_serves_input_form():
     body = resp.text
     # 사용자 입력 UI가 서빙되는지 — 폼 핵심 요소 확인
     assert "TRACE" in body
-    assert 'id="ticker"' in body
+    assert 'id="company"' in body      # 종목명 입력(자동완성)
     assert 'id="trade_type"' in body
     assert "분석하기" in body

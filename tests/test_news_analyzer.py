@@ -23,8 +23,8 @@ class FakeClova:
 
 async def test_news_analyzer_returns_sentiment():
     naver = FakeNaver([
-        {"title": "삼성전자 신고가 경신", "description": "AI 수요 급증"},
-        {"title": "외국인 순매수 지속", "description": "긍정적 전망"},
+        {"title": "삼성전자 신고가 경신", "description": "AI 수요 급증", "link": "http://a"},
+        {"title": "외국인 순매수 지속", "description": "긍정적 전망", "link": "http://b"},
     ])
     clova = FakeClova(
         '{"news_summary": "AI 수요로 강세", "sentiment_score": 0.8, "sentiment_label": "POSITIVE"}'
@@ -37,6 +37,10 @@ async def test_news_analyzer_returns_sentiment():
     assert "AI" in result["news_summary"]
     # summary+sentiment must be a single CLOVA call (efficiency decision)
     assert len(clova.calls) == 1
+    # 화면 표시용 헤드라인(제목+링크)도 함께 반환
+    assert result["headlines"][0]["title"] == "삼성전자 신고가 경신"
+    assert result["headlines"][0]["link"] == "http://a"
+    assert len(result["headlines"]) == 2
 
 
 async def test_news_analyzer_empty_on_no_articles():
