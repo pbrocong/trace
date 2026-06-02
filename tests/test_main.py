@@ -6,3 +6,16 @@ def test_healthcheck():
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok"}
+
+
+def test_index_serves_input_form():
+    client = TestClient(app)
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+    body = resp.text
+    # 사용자 입력 UI가 서빙되는지 — 폼 핵심 요소 확인
+    assert "TRACE" in body
+    assert 'id="ticker"' in body
+    assert 'id="trade_type"' in body
+    assert "분석하기" in body

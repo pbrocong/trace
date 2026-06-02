@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRACE — 투자 행동 편향 감사</title>
+<style>
+  :root { --bg:#0F0F0F; --card:#1A1A1A; --field:#222; --line:#2E2E2E;
+          --txt:#EDEDED; --muted:#888; --accent:#6E56CF;
+          --red:#E5484D; --orange:#F5A623; --green:#30A46C; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--txt);
+         font-family:'Inter','Noto Sans KR',sans-serif; padding:40px 20px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  h1 { font-size:28px; letter-spacing:-0.02em; margin-bottom:6px; }
+  .sub { color:var(--muted); margin-bottom:28px; line-height:1.5; }
+  .sub a { color:var(--accent); text-decoration:none; }
+  .card { background:var(--card); border-radius:16px; padding:28px;
+          box-shadow:0 1px 3px rgba(0,0,0,.4); margin-bottom:20px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+  .row { display:flex; gap:16px; }
+  .row > .group { flex:1; }
+  .group { margin-bottom:18px; }
+  input, select, textarea {
+    width:100%; background:var(--field); border:1px solid var(--line);
+    color:var(--txt); border-radius:10px; padding:11px 13px; font-size:14px;
+    font-family:inherit; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); }
+  textarea { resize:vertical; min-height:72px; }
+  button { width:100%; background:var(--accent); color:#fff; border:none;
+           border-radius:10px; padding:14px; font-size:15px; font-weight:600;
+           cursor:pointer; margin-top:6px; transition:opacity .15s; }
+  button:hover { opacity:.9; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .badge { display:inline-block; padding:4px 12px; border-radius:999px;
+           font-size:13px; font-weight:600; }
+  .HIGH_RISK { background:rgba(229,72,77,.15); color:var(--red); }
+  .MODERATE  { background:rgba(245,166,35,.15); color:var(--orange); }
+  .LOGICAL   { background:rgba(48,164,108,.15); color:var(--green); }
+  .hidden { display:none; }
+  .spinner { width:22px; height:22px; border:3px solid var(--line);
+             border-top-color:var(--accent); border-radius:50%;
+             animation:spin .8s linear infinite; display:inline-block;
+             vertical-align:middle; margin-right:10px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .verdict { margin-top:16px; line-height:1.7; }
+  .memo { margin-top:12px; padding:14px 16px; background:var(--field);
+          border-radius:10px; color:var(--txt); font-size:14px; line-height:1.6; }
+  .memo .k { color:var(--muted); font-size:12px; display:block; margin-bottom:4px; }
+  .agent { border-top:1px solid var(--line); padding:14px 0; }
+  .agent:last-child { border-bottom:none; }
+  .agent .name { font-weight:600; font-size:14px; margin-bottom:4px; }
+  .agent .detail { color:var(--muted); font-size:13px; line-height:1.6; }
+  .tags { margin-top:10px; }
+  .tag { display:inline-block; background:var(--field); border:1px solid var(--line);
+         border-radius:8px; padding:3px 10px; font-size:12px; margin-right:6px; }
+  .err { color:var(--red); margin-top:14px; font-size:14px; }
+  .head { display:flex; justify-content:space-between; align-items:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>TRACE — 투자 행동 편향 감사</h1>
+  <p class="sub">매매 한 건을 입력하면 4개 AI 에이전트(편향 감지 · 악마의 변호인 · 시장 맥락 · 종합 판정)가
+    행동 편향을 교차 검증합니다. &nbsp;<a href="/reports/dashboard">누적 리포트 보기 →</a></p>
+
+  <div class="card">
+    <form id="f">
+      <div class="row">
+        <div class="group"><label>종목코드</label>
+          <input id="ticker" placeholder="예: 005930" required></div>
+        <div class="group"><label>매매구분</label>
+          <select id="trade_type"><option value="BUY">매수 (BUY)</option><option value="SELL">매도 (SELL)</option></select></div>
+      </div>
+      <div class="row">
+        <div class="group"><label>가격 (원)</label>
+          <input id="price" type="number" step="1" placeholder="70000" required></div>
+        <div class="group"><label>수량 (주)</label>
+          <input id="quantity" type="number" step="1" placeholder="10" required></div>
+      </div>
+      <div class="row">
+        <div class="group"><label>매매일시</label>
+          <input id="traded_at" type="datetime-local" required></div>
+        <div class="group"><label>감정 태그</label>
+          <select id="emotion_tag">
+            <option value="NEUTRAL">담담함 (NEUTRAL)</option>
+            <option value="FOMO">조급함 (FOMO)</option>
+            <option value="CONFIDENT">확신 (CONFIDENT)</option>
+            <option value="ANXIOUS">불안 (ANXIOUS)</option>
+          </select></div>
+      </div>
+      <div class="group"><label>매매 근거 메모</label>
+        <textarea id="reason_memo" placeholder="예: 다들 사길래 놓칠까봐 급하게 매수했다"></textarea></div>
+      <button type="submit" id="btn">분석하기</button>
+    </form>
+    <div id="err" class="err hidden"></div>
+  </div>
+
+  <div id="loading" class="card hidden">
+    <span class="spinner"></span>4개 에이전트가 분석 중입니다… (실시간 시세·뉴스 조회 포함, 최대 30초)
+  </div>
+
+  <div id="result" class="card hidden"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const RISK_KR = { HIGH_RISK: "고위험", MODERATE: "주의", LOGICAL: "합리적" };
+const ALIGN_KR = { WITH: "흐름과 일치", AGAINST: "흐름에 역행", NEUTRAL: "판단 보류" };
+
+$("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("err").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("btn").disabled = true;
+  $("loading").classList.remove("hidden");
+  try {
+    const dt = $("traded_at").value;            // "2026-05-01T09:30"
+    const payload = {
+      ticker: $("ticker").value.trim(),
+      trade_type: $("trade_type").value,
+      price: Number($("price").value),
+      quantity: Number($("quantity").value),
+      traded_at: dt.length === 16 ? dt + ":00" : dt,
+      reason_memo: $("reason_memo").value.trim() || null,
+      emotion_tag: $("emotion_tag").value,
+    };
+    const tr = await fetch("/trades", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!tr.ok) throw new Error("매매 저장 실패 (" + tr.status + "): " + (await tr.text()));
+    const trade = await tr.json();
+
+    const ar = await fetch("/audit/" + trade.id, { method: "POST" });
+    if (!ar.ok) throw new Error("분석 실패 (" + ar.status + "): " + (await ar.text()));
+    const r = await ar.json();
+    render(r, payload);
+  } catch (ex) {
+    $("err").textContent = ex.message || String(ex);
+    $("err").classList.remove("hidden");
+  } finally {
+    $("loading").classList.add("hidden");
+    $("btn").disabled = false;
+  }
+});
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function render(r, payload) {
+  const risk = r.risk_tag || "MODERATE";
+  const a = r.agent_verdicts || {};
+  const a1 = a.agent1 || {}, a2 = a.agent2 || {}, a3 = a.agent3 || {};
+  const counters = (a2.counter_arguments || []).map(c => "<div class='detail'>· " + esc(c) + "</div>").join("");
+  const biasTags = (r.bias_types || []).length
+    ? (r.bias_types).map(b => "<span class='tag'>" + esc(b) + "</span>").join("")
+    : "<span class='tag'>감지된 편향 없음</span>";
+
+  $("result").innerHTML =
+    "<div class='head'><strong>" + esc(payload.ticker) + " · " +
+      (payload.trade_type === "BUY" ? "매수" : "매도") + "</strong>" +
+      "<span class='badge " + risk + "'>" + (RISK_KR[risk] || risk) +
+      " · " + r.bias_score + "</span></div>" +
+    "<div class='tags'>" + biasTags + "</div>" +
+    "<div class='verdict'>" + esc(r.final_verdict) + "</div>" +
+    (r.improvement_memo ? "<div class='memo'><span class='k'>개선 제안</span>" + esc(r.improvement_memo) + "</div>" : "") +
+    "<div style='margin-top:18px'>" +
+      "<div class='agent'><div class='name'>🔎 편향 감지</div><div class='detail'>확신도 " +
+        (a1.confidence ?? "-") + "</div></div>" +
+      "<div class='agent'><div class='name'>😈 악마의 변호인</div><div class='detail'>논리 취약성 " +
+        (a2.weakness_score ?? "-") + "</div>" + counters + "</div>" +
+      "<div class='agent'><div class='name'>📈 시장 맥락</div><div class='detail'>" +
+        (ALIGN_KR[a3.market_alignment] || a3.market_alignment || "-") +
+        (a3.context_summary ? " — " + esc(a3.context_summary) : "") + "</div></div>" +
+    "</div>";
+  $("result").classList.remove("hidden");
+  $("result").scrollIntoView({ behavior: "smooth" });
+}
+</script>
+</body>
+</html>
