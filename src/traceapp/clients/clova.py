@@ -10,8 +10,7 @@ class ClovaClient:
                    max_tokens: int = 512) -> str:
         url = f"{self.gateway}/v1/chat-completions/{model}"
         headers = {
-            "X-NCP-CLOVASTUDIO-API-KEY": self.api_key,
-            "X-NCP-APIGW-API-KEY": self.api_key,
+            "Authorization": f"Bearer {self.api_key}",
             "X-NCP-CLOVASTUDIO-REQUEST-ID": self.request_id,
             "Content-Type": "application/json",
         }
