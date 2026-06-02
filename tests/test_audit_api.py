@@ -132,3 +132,46 @@ def test_audit_wires_news_ctx_into_orchestrator():
     assert resp.status_code == 201
     assert captured["news_ctx"]["sentiment_label"] == "NEGATIVE"
     assert captured["news_ctx"]["sentiment_score"] == -0.6
+
+
+def test_audit_redacts_company_name_when_news_runs():
+    from datetime import datetime, timezone
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from traceapp.main import app
+    from traceapp.db import Base, get_db
+    from traceapp.models import Trade, BiasAudit
+    engine = create_engine("sqlite:///:memory:", future=True, poolclass=StaticPool, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+    TS = sessionmaker(bind=engine, future=True)
+    session = TS()
+    session.add(Trade(id=1, ticker="005930", trade_type="BUY", price=70000, quantity=10,
+                      traded_at=datetime(2026,5,1,tzinfo=timezone.utc), reason_memo="x", emotion_tag="FOMO"))
+    session.commit()
+    class LeakyOrch:
+        async def audit(self, **kw):
+            return {"bias_score":6.0,"bias_types":["FOMO"],"risk_tag":"MODERATE",
+                    "final_verdict":"삼성전자 매수 위험","improvement_memo":"005930 비중 축소",
+                    "conflict":False,
+                    "agent_verdicts":{"agent1":{},"agent2":{},
+                                      "agent3":{"market_alignment":"WITH",
+                                                "context_summary":"삼성전자 긍정 뉴스"}}}
+    class NameMarket:
+        def ticker_name(self, ticker): return "삼성전자"
+        def fetch_quote(self, ticker, start, end): return {}
+    def override_db():
+        yield session
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_orchestrator] = lambda: LeakyOrch()
+    app.dependency_overrides[get_market_provider] = lambda: NameMarket()
+    app.dependency_overrides[get_news_analyzer] = lambda: FakeNews()
+    client = TestClient(app)
+    resp = client.post("/audit/1")
+    assert resp.status_code == 201
+    saved = session.query(BiasAudit).filter_by(trade_id=1).first()
+    assert "삼성전자" not in saved.final_verdict
+    assert "005930" not in saved.improvement_memo
+    assert "삼성전자" not in saved.agent_verdicts["agent3"]["context_summary"]
+    assert "[종목]" in saved.agent_verdicts["agent3"]["context_summary"]

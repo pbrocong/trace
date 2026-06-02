@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from traceapp.db import get_db
 from traceapp.config import get_settings
 from traceapp.models import Trade, BiasAudit, MarketCache
-from traceapp.anonymize import build_payload
+from traceapp.anonymize import build_payload, redact_result
 from traceapp.agents.orchestrator import AuditOrchestrator
 from traceapp.agents.news_analyzer import NewsAnalyzer
 from traceapp.clients.clova import ClovaClient
@@ -69,10 +69,14 @@ async def run_audit(trade_id: int, db: Session = Depends(get_db),
     payload = build_payload(trade, market_ctx)
 
     news_ctx = None
+    redact_terms: list[str] = []
     if news is not None:
         try:
             name = market.ticker_name(trade.ticker) or trade.ticker
             news_ctx = await news.analyze(name) or None
+            if news_ctx:
+                # 뉴스가 실제로 붙은 경우에만 실제 종목명/티커가 결과 텍스트에 섞일 수 있음
+                redact_terms = [name, trade.ticker]
         except Exception:
             news_ctx = None  # graceful: 뉴스 없이 시세만으로 맥락 분석
 
@@ -84,14 +88,19 @@ async def run_audit(trade_id: int, db: Session = Depends(get_db),
         news_ctx=news_ctx,
     )
 
+    if redact_terms:
+        # 영속화 전 익명화: 뉴스 경유로 들어온 실제 종목명을 제거해 trade_hash 익명화 유지
+        result = redact_result(result, redact_terms)
+
     audit = BiasAudit(
         trade_id=trade.id,
         bias_types=result["bias_types"],
         bias_score=result["bias_score"],
-        # PRIVACY: agent_verdicts may embed the real company name via the news
-        # summary/context (de-anonymizing the SHA-256 trade_hash). Keep this
-        # column LOCAL-only — it must be excluded or re-anonymized before any
-        # NCP cloud upload of bias_audits (see spec §익명화).
+        # PRIVACY: result is run through redact_result() above when news ran,
+        # stripping the real company name/ticker from agent_verdicts and the
+        # verdict text so the persisted (and cloud-uploadable) bias_audits row
+        # stays consistent with the SHA-256 trade_hash. Residual indirect
+        # signals in news content are out of scope (see spec §익명화).
         agent_verdicts=result["agent_verdicts"],
         final_verdict=result["final_verdict"],
         improvement_memo=result.get("improvement_memo", ""),
