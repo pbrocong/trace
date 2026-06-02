@@ -6,8 +6,10 @@ from traceapp.config import get_settings
 from traceapp.models import Trade, BiasAudit, MarketCache
 from traceapp.anonymize import build_payload
 from traceapp.agents.orchestrator import AuditOrchestrator
+from traceapp.agents.news_analyzer import NewsAnalyzer
 from traceapp.clients.clova import ClovaClient
 from traceapp.clients.krx import KrxMarketProvider
+from traceapp.clients.naver_news import NaverNewsClient
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 
@@ -19,10 +21,19 @@ def get_orchestrator() -> AuditOrchestrator:
 def get_market_provider() -> KrxMarketProvider:
     return KrxMarketProvider()
 
+def get_news_analyzer() -> NewsAnalyzer | None:
+    s = get_settings()
+    if not (s.naver_client_id and s.naver_client_secret and s.clova_api_key):
+        return None  # 뉴스 키 미설정 시 뉴스 단계 건너뜀 (graceful)
+    naver = NaverNewsClient(s.naver_client_id, s.naver_client_secret)
+    clova = ClovaClient(s.clova_api_key, s.clova_api_gateway, s.clova_request_id)
+    return NewsAnalyzer(naver, clova)
+
 @router.post("/{trade_id}", status_code=status.HTTP_201_CREATED)
 async def run_audit(trade_id: int, db: Session = Depends(get_db),
                     orch: AuditOrchestrator = Depends(get_orchestrator),
-                    market: KrxMarketProvider = Depends(get_market_provider)):
+                    market: KrxMarketProvider = Depends(get_market_provider),
+                    news: NewsAnalyzer | None = Depends(get_news_analyzer)):
     trade = db.get(Trade, trade_id)
     if trade is None:
         raise HTTPException(404, "trade not found")
@@ -57,17 +68,30 @@ async def run_audit(trade_id: int, db: Session = Depends(get_db),
 
     payload = build_payload(trade, market_ctx)
 
+    news_ctx = None
+    if news is not None:
+        try:
+            name = market.ticker_name(trade.ticker) or trade.ticker
+            news_ctx = await news.analyze(name) or None
+        except Exception:
+            news_ctx = None  # graceful: 뉴스 없이 시세만으로 맥락 분석
+
     result = await orch.audit(
         reason_memo=payload["reason_memo"],
         emotion_tag=payload["emotion_tag"],
         trade_type=trade.trade_type,
         market_ctx=payload["market_ctx"],
+        news_ctx=news_ctx,
     )
 
     audit = BiasAudit(
         trade_id=trade.id,
         bias_types=result["bias_types"],
         bias_score=result["bias_score"],
+        # PRIVACY: agent_verdicts may embed the real company name via the news
+        # summary/context (de-anonymizing the SHA-256 trade_hash). Keep this
+        # column LOCAL-only — it must be excluded or re-anonymized before any
+        # NCP cloud upload of bias_audits (see spec §익명화).
         agent_verdicts=result["agent_verdicts"],
         final_verdict=result["final_verdict"],
         improvement_memo=result.get("improvement_memo", ""),

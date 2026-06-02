@@ -1,4 +1,15 @@
+import contextlib
+import io
 from typing import Callable, Optional
+
+
+def _silenced_pykrx():
+    """pykrx 1.2.8 prints a benign "KRX 로그인 실패" banner to stdout on import;
+    anonymous OHLCV / name lookups work without credentials, so swallow it."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        from pykrx import stock
+    return stock
+
 
 class KrxMarketProvider:
     """pykrx 기반 KRX 시세 프로바이더. raw_fetcher 주입으로 테스트 가능."""
@@ -8,12 +19,7 @@ class KrxMarketProvider:
 
     @staticmethod
     def _pykrx_fetch(ticker: str, start: str, end: str) -> list[dict]:
-        import contextlib, io
-        # pykrx 1.2.8 prints a benign "KRX 로그인 실패" banner to stdout on import;
-        # OHLCV fetch works fine without credentials, so swallow the misleading line.
-        with contextlib.redirect_stdout(io.StringIO()):
-            from pykrx import stock
-        df = stock.get_market_ohlcv(start, end, ticker)
+        df = _silenced_pykrx().get_market_ohlcv(start, end, ticker)
         records = []
         for _, row in df.iterrows():
             records.append({
@@ -23,6 +29,13 @@ class KrxMarketProvider:
                 "volume": float(row["거래량"]),
             })
         return records
+
+    @staticmethod
+    def ticker_name(ticker: str) -> str:
+        # pykrx returns a non-str (empty DataFrame) for unknown/invalid tickers
+        # instead of raising; coerce to "" so callers can `name or ticker`.
+        name = _silenced_pykrx().get_market_ticker_name(ticker)
+        return name if isinstance(name, str) else ""
 
     def fetch_quote(self, ticker: str, start: str, end: str) -> dict:
         records = self._raw_fetcher(ticker, start, end)

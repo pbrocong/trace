@@ -24,6 +24,10 @@
 `pytest -v`  → 전체 PASS 확인
 
 ## 범위 메모 (Scope)
-- NAVER 뉴스 → CLOVA Summary/Sentiment 체인은 클라이언트(`naver_news.py`)까지 구현되어 있으나,
-  현재 감사 MVP의 라이브 경로에는 미연결(deferred). Agent 3(Market Contextor)는 pykrx 시세
-  데이터로 동작한다. 뉴스 센티먼트 연동은 후속 확장 항목.
+- NAVER 뉴스 → CLOVA 요약+감성 체인이 `NewsAnalyzer`(`agents/news_analyzer.py`)로 라이브
+  경로에 연결됨. 감사 실행 시 종목명으로 뉴스를 수집해 요약+감성을 단일 CLOVA 호출로 산출하고,
+  Agent 3(Market Contextor)가 pykrx 시세와 함께 참조한다. NAVER/CLOVA 키 미설정 시 뉴스 단계는
+  자동으로 생략(graceful)되며, 호출 실패 시에도 시세만으로 감사가 계속된다.
+- 요약+감성은 스펙의 2단계(Summary→Sentiment) 대신 효율을 위해 단일 호출로 통합했다.
+- 주의: 뉴스 요약/`agent_verdicts`에는 실제 종목명이 포함될 수 있어 익명화(trade_hash)와 상충한다.
+  현재 로컬 전용이며, 향후 NCP 업로드 시 해당 필드를 제외/재익명화해야 한다.

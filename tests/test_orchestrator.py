@@ -47,3 +47,25 @@ async def test_orchestrator_degrades_on_agent_failure():
     result = await orch.audit(reason_memo="x", emotion_tag="NEUTRAL", trade_type="BUY", market_ctx={})
     assert result["agent_verdicts"]["agent2"]["weakness_score"] == 0.0
     assert "risk_tag" in result
+
+
+async def test_orchestrator_passes_news_ctx_to_market_agent():
+    captured = {}
+    class CapClova:
+        async def chat(self, model, system, user, max_tokens=512):
+            if "시장 맥락 분석가" in system:
+                captured["market_user"] = user
+                return '{"market_alignment": "AGAINST", "context_summary": "부정적 뉴스"}'
+            if "편향 감지 전문가" in system:
+                return '{"bias_types": [], "confidence": 0.0}'
+            if "악마의 변호인" in system:
+                return '{"counter_arguments": [], "weakness_score": 0.0}'
+            return '{"final_verdict": "v", "improvement_memo": "m"}'
+    orch = AuditOrchestrator(CapClova())
+    await orch.audit(
+        reason_memo="x", emotion_tag="NEUTRAL", trade_type="BUY",
+        market_ctx={"price_vs_52w_high": 0.9},
+        news_ctx={"sentiment_label": "NEGATIVE", "sentiment_score": -0.7},
+    )
+    # news sentiment must reach Agent 3's prompt
+    assert "NEGATIVE" in captured["market_user"]

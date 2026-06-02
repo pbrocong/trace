@@ -12,11 +12,12 @@ class AuditOrchestrator:
         self.synth = Synthesizer(clova)
 
     async def audit(self, reason_memo: str, emotion_tag: str,
-                    trade_type: str, market_ctx: dict) -> dict:
+                    trade_type: str, market_ctx: dict,
+                    news_ctx: dict | None = None) -> dict:
         results = await asyncio.gather(
             self.bias.run(reason_memo=reason_memo, emotion_tag=emotion_tag),
             self.devil.run(reason_memo=reason_memo),
-            self.market.run(market_ctx=market_ctx, trade_type=trade_type),
+            self.market.run(market_ctx=market_ctx, trade_type=trade_type, news_ctx=news_ctx),
             return_exceptions=True,
         )
         a1, a2, a3 = results
