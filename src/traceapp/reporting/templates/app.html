@@ -4,265 +4,309 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TRACE — 투자 행동 편향 감사</title>
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
-  :root { --bg:#0F0F0F; --card:#1A1A1A; --field:#222; --line:#2E2E2E;
-          --txt:#EDEDED; --muted:#888; --accent:#6E56CF;
-          --red:#E5484D; --orange:#F5A623; --green:#30A46C; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--txt);
-         font-family:'Inter','Noto Sans KR',sans-serif; padding:40px 20px; }
-  .wrap { max-width:780px; margin:0 auto; }
-  h1 { font-size:28px; letter-spacing:-0.02em; margin-bottom:6px; }
-  .sub { color:var(--muted); margin-bottom:28px; line-height:1.5; }
-  .sub a { color:var(--accent); text-decoration:none; }
-  .card { background:var(--card); border-radius:16px; padding:28px;
-          box-shadow:0 1px 3px rgba(0,0,0,.4); margin-bottom:20px; }
-  label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
-  .row { display:flex; gap:16px; }
-  .row > .group { flex:1; }
-  .group { margin-bottom:18px; position:relative; }
-  input, select, textarea {
-    width:100%; background:var(--field); border:1px solid var(--line);
-    color:var(--txt); border-radius:10px; padding:11px 13px; font-size:14px;
-    font-family:inherit; }
-  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); }
-  textarea { resize:vertical; min-height:72px; }
-  button { width:100%; background:var(--accent); color:#fff; border:none;
-           border-radius:10px; padding:14px; font-size:15px; font-weight:600;
-           cursor:pointer; margin-top:6px; transition:opacity .15s; }
-  button:hover { opacity:.9; } button:disabled { opacity:.5; cursor:not-allowed; }
-  /* autocomplete */
-  .ac { position:absolute; top:100%; left:0; right:0; z-index:20; margin-top:4px;
-        background:#1f1f1f; border:1px solid var(--line); border-radius:10px;
-        overflow:hidden; box-shadow:0 6px 20px rgba(0,0,0,.5); }
-  .ac .item { padding:10px 13px; cursor:pointer; font-size:14px; display:flex;
-              justify-content:space-between; }
-  .ac .item:hover, .ac .item.active { background:var(--accent); }
-  .ac .item .code { color:var(--muted); font-size:12px; }
-  .ac .item.active .code { color:#eee; }
-  .badge { display:inline-block; padding:4px 12px; border-radius:999px;
-           font-size:13px; font-weight:600; }
-  .HIGH_RISK { background:rgba(229,72,77,.15); color:var(--red); }
-  .MODERATE  { background:rgba(245,166,35,.15); color:var(--orange); }
-  .LOGICAL   { background:rgba(48,164,108,.15); color:var(--green); }
-  .POSITIVE { background:rgba(48,164,108,.15); color:var(--green); }
-  .NEGATIVE { background:rgba(229,72,77,.15); color:var(--red); }
-  .NEUTRAL  { background:rgba(136,136,136,.15); color:var(--muted); }
+  :root {
+    --bg:#F2F4F6; --card:#FFFFFF; --fill:#F2F4F6; --fill-2:#F9FAFB; --line:#E5E8EB;
+    --t1:#191F28; --t2:#4E5968; --t3:#8B95A1;
+    --blue:#3182F6; --blue-d:#1B64DA;
+    --up:#F04452; --down:#3182F6;            /* 한국 관례: 상승/이익=빨강, 하락/손실=파랑 */
+    --amber:#FF9500; --green:#15B86B;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--bg); color:var(--t1);
+    font-family:'Pretendard Variable',Pretendard,-apple-system,sans-serif;
+    line-height:1.5; padding:32px 16px 80px; letter-spacing:-0.01em; }
+  .wrap { max-width:480px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:8px; margin-bottom:20px; }
+  .brand .dot { width:26px; height:26px; border-radius:8px; background:var(--blue);
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:15px; }
+  .brand b { font-size:18px; font-weight:800; letter-spacing:-0.03em; }
+  h1 { font-size:26px; font-weight:800; letter-spacing:-0.03em; line-height:1.32; }
+  .lead { color:var(--t2); margin:8px 0 24px; font-size:15px; }
+
+  .card { background:var(--card); border-radius:24px; padding:24px; margin-bottom:16px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  label { display:block; font-size:13px; font-weight:600; color:var(--t2); margin-bottom:8px; }
+  .group { margin-bottom:16px; position:relative; }
+  .two { display:flex; gap:12px; } .two > .group { flex:1; }
+  input, select, textarea { width:100%; background:var(--fill); border:2px solid transparent;
+    color:var(--t1); border-radius:14px; padding:14px 16px; font-size:16px; font-weight:600;
+    font-family:inherit; transition:border-color .15s, background .15s; }
+  input::placeholder, textarea::placeholder { color:var(--t3); font-weight:500; }
+  input:focus, select:focus, textarea:focus { outline:none; background:#fff; border-color:var(--blue); }
+  textarea { resize:vertical; min-height:80px; }
+  select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238B95A1' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 14px center; padding-right:42px; }
+  .cta { width:100%; background:var(--blue); color:#fff; border:none; border-radius:14px;
+    padding:17px; font-size:17px; font-weight:700; font-family:inherit; cursor:pointer;
+    transition:transform .08s, background .15s; margin-top:4px; }
+  .cta:hover { background:var(--blue-d); } .cta:active { transform:scale(.985); }
+  .cta:disabled { background:#C6D3E3; cursor:not-allowed; }
+
+  /* 종목 아바타(로고) */
+  .avatar { border-radius:50%; background:#fff; border:1px solid var(--line); flex:none;
+    display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; }
+  .avatar img { width:100%; height:100%; object-fit:contain; }
+  .avatar span { display:none; color:#fff; font-weight:800; }
+  .avatar.noimg { background:var(--blue); border-color:transparent; }
+  .avatar.noimg img { display:none; } .avatar.noimg span { display:block; }
+
+  /* 자동완성 */
+  .ac { position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:30; background:#fff;
+    border-radius:16px; box-shadow:0 8px 30px rgba(0,0,0,.12); overflow:hidden; padding:6px; }
+  .ac .item { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px;
+    cursor:pointer; }
+  .ac .item:hover, .ac .item.active { background:var(--fill); }
+  .ac .item .nm { font-weight:700; font-size:15px; }
+  .ac .item .cd { color:var(--t3); font-size:13px; font-weight:500; margin-left:auto; }
+
   .hidden { display:none; }
-  .spinner { width:22px; height:22px; border:3px solid var(--line);
-             border-top-color:var(--accent); border-radius:50%;
-             animation:spin .8s linear infinite; display:inline-block;
-             vertical-align:middle; margin-right:10px; }
+  .spinner { width:20px; height:20px; border:3px solid #E5E8EB; border-top-color:var(--blue);
+    border-radius:50%; animation:spin .7s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
-  .head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
-  .sec { border-top:1px solid var(--line); margin-top:18px; padding-top:16px; }
-  .sec h3 { font-size:13px; color:var(--muted); font-weight:600; margin-bottom:12px;
-            text-transform:uppercase; letter-spacing:.04em; }
-  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-  .metric { background:var(--field); border-radius:10px; padding:12px 14px; }
-  .metric .k { color:var(--muted); font-size:12px; }
-  .metric .v { font-size:18px; font-weight:600; margin-top:4px; }
-  .up { color:var(--green); } .down { color:var(--red); }
-  .verdict { line-height:1.7; }
-  .memo { margin-top:12px; padding:14px 16px; background:var(--field);
-          border-radius:10px; font-size:14px; line-height:1.6; }
-  .memo .k { color:var(--muted); font-size:12px; display:block; margin-bottom:4px; }
-  .agent { padding:12px 0; border-bottom:1px solid var(--line); }
-  .agent:last-child { border-bottom:none; }
-  .agent .name { font-weight:600; font-size:14px; margin-bottom:4px; }
-  .agent .detail { color:var(--muted); font-size:13px; line-height:1.6; }
-  .tags { margin-top:10px; }
-  .tag { display:inline-block; background:var(--field); border:1px solid var(--line);
-         border-radius:8px; padding:3px 10px; font-size:12px; margin-right:6px; }
-  .news a { color:var(--txt); text-decoration:none; display:block; padding:8px 0;
-            border-bottom:1px solid var(--line); font-size:14px; line-height:1.5; }
-  .news a:hover { color:var(--accent); } .news a:last-child { border-bottom:none; }
-  .err { color:var(--red); margin-top:14px; font-size:14px; }
+  .loading { display:flex; align-items:center; gap:14px; color:var(--t2); font-weight:600; font-size:15px; }
+
+  /* 결과 */
+  #result { animation:rise .35s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(12px); } }
+  .rhead { display:flex; align-items:center; gap:14px; margin-bottom:4px; }
+  .rhead .meta { flex:1; min-width:0; }
+  .rhead .nm { font-size:19px; font-weight:800; letter-spacing:-0.02em; }
+  .rhead .sub { color:var(--t3); font-size:13px; font-weight:500; margin-top:2px; }
+  .pill { display:inline-flex; align-items:center; padding:6px 12px; border-radius:999px;
+    font-size:13px; font-weight:700; }
+  .HIGH_RISK { background:#FFEBEE; color:var(--up); }
+  .MODERATE  { background:#FFF4E5; color:var(--amber); }
+  .LOGICAL   { background:#E7F7EF; color:var(--green); }
+  .hero { text-align:center; padding:22px 0 8px; }
+  .hero .k { color:var(--t3); font-size:13px; font-weight:600; }
+  .hero .big { font-size:40px; font-weight:800; letter-spacing:-0.04em; margin-top:4px; line-height:1.1; }
+  .hero .px { color:var(--t2); font-size:14px; font-weight:600; margin-top:6px; }
+  .up-c { color:var(--up); } .down-c { color:var(--down); }
+
+  .rows { margin-top:8px; }
+  .r { display:flex; justify-content:space-between; align-items:center; padding:13px 0;
+    border-top:1px solid var(--line); font-size:15px; }
+  .r .k { color:var(--t2); font-weight:500; } .r .v { font-weight:700; }
+
+  .block { margin-top:18px; }
+  .block h3 { font-size:13px; font-weight:700; color:var(--t3); margin-bottom:10px;
+    display:flex; align-items:center; gap:8px; }
+  .verdict { font-size:15px; line-height:1.65; color:var(--t1); }
+  .memo { margin-top:12px; background:#EBF3FE; border-radius:14px; padding:14px 16px;
+    font-size:14px; line-height:1.6; color:#1B4C9B; }
+  .memo b { display:block; font-size:12px; color:var(--blue); margin-bottom:4px; }
+  .tag { display:inline-block; background:var(--fill); border-radius:8px; padding:5px 11px;
+    font-size:13px; font-weight:700; color:var(--t2); margin:0 6px 6px 0; }
+  .news a, .news div.h { display:block; padding:11px 0; border-top:1px solid var(--line);
+    font-size:14px; font-weight:600; color:var(--t1); text-decoration:none; line-height:1.45; }
+  .news a:hover { color:var(--blue); }
+  .sent { margin-left:auto; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .POSITIVE { background:#E7F7EF; color:var(--green); }
+  .NEGATIVE { background:#FFEBEE; color:var(--up); }
+  .NEUTRAL  { background:#F2F4F6; color:var(--t3); }
+  .agent { padding:12px 0; border-top:1px solid var(--line); }
+  .agent .an { font-weight:700; font-size:14px; margin-bottom:3px; }
+  .agent .ad { color:var(--t2); font-size:13px; line-height:1.55; }
+  .err { color:var(--up); margin-top:12px; font-size:14px; font-weight:600; }
+  .foot { text-align:center; margin-top:8px; }
+  .foot a { color:var(--t3); font-size:13px; font-weight:600; text-decoration:none; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>TRACE — 투자 행동 편향 감사</h1>
-  <p class="sub">매매 한 건을 입력하면 4개 AI 에이전트(편향 감지 · 악마의 변호인 · 시장 맥락 · 종합 판정)가
-    실시간 시세·뉴스와 함께 행동 편향을 교차 검증합니다. &nbsp;<a href="/reports/dashboard">누적 리포트 →</a></p>
+  <div class="brand"><span class="dot">T</span><b>TRACE</b></div>
+  <h1>내 매매, 편향은<br>없었을까?</h1>
+  <p class="lead">매매 한 건을 입력하면 4명의 AI 분석가가 실시간 시세·뉴스와 함께
+    행동 편향을 교차 검증해 드려요.</p>
 
   <div class="card">
     <form id="f" autocomplete="off">
-      <div class="row">
-        <div class="group"><label>종목명 (또는 6자리 코드)</label>
-          <input id="company" placeholder="예: 삼성전자" required>
-          <div id="ac" class="ac hidden"></div>
-          <input type="hidden" id="code"></div>
-        <div class="group"><label>매매구분</label>
-          <select id="trade_type"><option value="BUY">매수 (BUY)</option><option value="SELL">매도 (SELL)</option></select></div>
-      </div>
-      <div class="row">
-        <div class="group"><label>매수/매도 가격 (원)</label>
-          <input id="price" type="number" step="1" placeholder="280000" required></div>
-        <div class="group"><label>수량 (주)</label>
-          <input id="quantity" type="number" step="1" placeholder="10" required></div>
-      </div>
-      <div class="row">
-        <div class="group"><label>매매일시</label>
-          <input id="traded_at" type="datetime-local" required></div>
-        <div class="group"><label>감정 태그</label>
+      <div class="group"><label>어떤 종목인가요?</label>
+        <input id="company" placeholder="종목명 검색 (예: 삼성전자)" required>
+        <div id="ac" class="ac hidden"></div>
+        <input type="hidden" id="code"></div>
+      <div class="two">
+        <div class="group"><label>매매 구분</label>
+          <select id="trade_type"><option value="BUY">샀어요 (매수)</option><option value="SELL">팔았어요 (매도)</option></select></div>
+        <div class="group"><label>감정 상태</label>
           <select id="emotion_tag">
-            <option value="NEUTRAL">담담함 (NEUTRAL)</option>
-            <option value="FOMO">조급함 (FOMO)</option>
-            <option value="CONFIDENT">확신 (CONFIDENT)</option>
-            <option value="ANXIOUS">불안 (ANXIOUS)</option>
+            <option value="NEUTRAL">담담했어요</option>
+            <option value="FOMO">조급했어요</option>
+            <option value="CONFIDENT">확신했어요</option>
+            <option value="ANXIOUS">불안했어요</option>
           </select></div>
       </div>
-      <div class="group"><label>매매 근거 메모</label>
-        <textarea id="reason_memo" placeholder="예: 실적 좋아 보여서 분할 매수 1차"></textarea></div>
-      <button type="submit" id="btn">분석하기</button>
+      <div class="two">
+        <div class="group"><label>가격 (원)</label>
+          <input id="price" type="number" step="1" inputmode="numeric" placeholder="280,000" required></div>
+        <div class="group"><label>수량 (주)</label>
+          <input id="quantity" type="number" step="1" inputmode="numeric" placeholder="10" required></div>
+      </div>
+      <div class="group"><label>언제 매매했나요?</label>
+        <input id="traded_at" type="datetime-local" required></div>
+      <div class="group"><label>왜 그렇게 결정했나요?</label>
+        <textarea id="reason_memo" placeholder="예: HBM 실적이 좋아 보여서 분할 매수 1차"></textarea></div>
+      <button type="submit" class="cta" id="btn">편향 분석하기</button>
     </form>
     <div id="err" class="err hidden"></div>
   </div>
 
   <div id="loading" class="card hidden">
-    <span class="spinner"></span>4개 에이전트가 분석 중입니다… (실시간 시세·뉴스 조회 포함, 최대 30초)
+    <div class="loading"><span class="spinner"></span>4명의 분석가가 살펴보고 있어요… (실시간 시세·뉴스 조회, 최대 30초)</div>
   </div>
 
   <div id="result" class="card hidden"></div>
+
+  <div class="foot"><a href="/reports/dashboard">전체 감사 리포트 보기 →</a></div>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const RISK_KR = { HIGH_RISK:"고위험", MODERATE:"주의", LOGICAL:"합리적" };
-const ALIGN_KR = { WITH:"흐름과 일치", AGAINST:"흐름에 역행", NEUTRAL:"판단 보류" };
+const ALIGN_KR = { WITH:"시장 흐름과 일치", AGAINST:"시장 흐름에 역행", NEUTRAL:"판단 보류" };
 const SENT_KR = { POSITIVE:"긍정", NEGATIVE:"부정", NEUTRAL:"중립" };
 const esc = (s) => String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const won = (n) => (n==null?"-":Number(n).toLocaleString("ko-KR")+"원");
+const logoUrl = (code) => `https://static.toss.im/png-icons/securities/icn-sec-fill-${code}.png`;
+function avatar(code, name, size){
+  const ini = ((name||"?").trim()[0]||"?");
+  return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*0.4)}px">`
+    + `<img src="${logoUrl(code)}" alt="" onerror="this.parentNode.classList.add('noimg')">`
+    + `<span>${esc(ini)}</span></div>`;
+}
 
-/* ---------- 자동완성 ---------- */
-let acItems = [], acIdx = -1, acTimer = null;
-const acBox = $("ac");
+/* 자동완성 */
+let acItems=[], acIdx=-1, acTimer=null;
+const acBox=$("ac");
 function hideAc(){ acBox.classList.add("hidden"); acItems=[]; acIdx=-1; }
 function renderAc(items){
-  acItems = items; acIdx = -1;
+  acItems=items; acIdx=-1;
   if(!items.length){ hideAc(); return; }
   acBox.innerHTML = items.map((it,i)=>
-    `<div class="item" data-i="${i}"><span>${esc(it.name)}</span><span class="code">${it.code} · ${it.market}</span></div>`).join("");
+    `<div class="item" data-i="${i}">${avatar(it.code,it.name,34)}`
+    +`<span class="nm">${esc(it.name)}</span><span class="cd">${it.code} · ${it.market}</span></div>`).join("");
   acBox.classList.remove("hidden");
-  acBox.querySelectorAll(".item").forEach(el=>{
-    el.addEventListener("mousedown",(e)=>{ e.preventDefault(); pick(items[+el.dataset.i]); });
-  });
+  acBox.querySelectorAll(".item").forEach(el=>
+    el.addEventListener("mousedown",(e)=>{ e.preventDefault(); pick(items[+el.dataset.i]); }));
 }
 function pick(it){ $("company").value=it.name; $("code").value=it.code; hideAc(); }
 $("company").addEventListener("input", ()=>{
-  $("code").value="";                       // 직접 타이핑하면 코드 재확인 필요
-  const q=$("company").value.trim();
-  clearTimeout(acTimer);
+  $("code").value=""; const q=$("company").value.trim(); clearTimeout(acTimer);
   if(q.length<1){ hideAc(); return; }
-  acTimer=setTimeout(async ()=>{
-    try{ const r=await fetch("/tickers?q="+encodeURIComponent(q)+"&limit=8");
-         renderAc(await r.json()); }catch(_){ hideAc(); }
-  },140);
+  acTimer=setTimeout(async()=>{ try{ const r=await fetch("/tickers?q="+encodeURIComponent(q)+"&limit=8");
+    renderAc(await r.json()); }catch(_){ hideAc(); } },140);
 });
 $("company").addEventListener("keydown",(e)=>{
   if(acBox.classList.contains("hidden")) return;
   if(e.key==="ArrowDown"){ e.preventDefault(); acIdx=Math.min(acIdx+1,acItems.length-1); }
   else if(e.key==="ArrowUp"){ e.preventDefault(); acIdx=Math.max(acIdx-1,0); }
-  else if(e.key==="Enter" && acIdx>=0){ e.preventDefault(); pick(acItems[acIdx]); return; }
+  else if(e.key==="Enter"&&acIdx>=0){ e.preventDefault(); pick(acItems[acIdx]); return; }
   else return;
   acBox.querySelectorAll(".item").forEach((el,i)=>el.classList.toggle("active",i===acIdx));
 });
 document.addEventListener("click",(e)=>{ if(!e.target.closest(".group")) hideAc(); });
 
-/* ---------- 제출 ---------- */
+/* 제출 */
 async function resolveCode(){
   if($("code").value) return $("code").value;
   const raw=$("company").value.trim();
-  if(/^\d{6}$/.test(raw)) return raw;         // 6자리 코드 직접입력 허용
-  const r=await fetch("/tickers?q="+encodeURIComponent(raw)+"&limit=2");
-  const m=await r.json();
+  if(/^\d{6}$/.test(raw)) return raw;
+  const r=await fetch("/tickers?q="+encodeURIComponent(raw)+"&limit=2"); const m=await r.json();
   if(m.length===1){ $("code").value=m[0].code; return m[0].code; }
   return null;
 }
-
-$("f").addEventListener("submit", async (e)=>{
-  e.preventDefault();
-  $("err").classList.add("hidden"); $("result").classList.add("hidden");
-  const code = await resolveCode();
-  if(!code){ showErr("종목을 목록에서 선택하거나 6자리 코드를 입력하세요."); return; }
+$("f").addEventListener("submit", async(e)=>{
+  e.preventDefault(); $("err").classList.add("hidden"); $("result").classList.add("hidden");
+  const code=await resolveCode();
+  if(!code){ showErr("목록에서 종목을 선택하거나 6자리 코드를 입력해 주세요."); return; }
   $("btn").disabled=true; $("loading").classList.remove("hidden");
   try{
     const dt=$("traded_at").value;
     const payload={ ticker:code, trade_type:$("trade_type").value,
       price:Number($("price").value), quantity:Number($("quantity").value),
-      traded_at: dt.length===16 ? dt+":00" : dt,
+      traded_at: dt.length===16?dt+":00":dt,
       reason_memo:$("reason_memo").value.trim()||null, emotion_tag:$("emotion_tag").value };
     const tr=await fetch("/trades",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    if(!tr.ok) throw new Error("매매 저장 실패 ("+tr.status+"): "+(await tr.text()));
+    if(!tr.ok) throw new Error("매매 저장 실패 ("+tr.status+")");
     const trade=await tr.json();
     const ar=await fetch("/audit/"+trade.id,{method:"POST"});
-    if(!ar.ok) throw new Error("분석 실패 ("+ar.status+"): "+(await ar.text()));
+    if(!ar.ok) throw new Error("분석 실패 ("+ar.status+")");
     render(await ar.json(), payload);
   }catch(ex){ showErr(ex.message||String(ex)); }
   finally{ $("loading").classList.add("hidden"); $("btn").disabled=false; }
 });
 function showErr(m){ $("err").textContent=m; $("err").classList.remove("hidden"); }
 
-function render(r, payload){
+function render(r, p){
   const risk=r.risk_tag||"MODERATE";
   const m=r.market||{}, news=r.news, a=r.agent_verdicts||{};
   const a1=a.agent1||{}, a2=a.agent2||{}, a3=a.agent3||{};
-  const title=(r.company||payload.ticker)+" ("+payload.ticker+") · "+(payload.trade_type==="BUY"?"매수":"매도");
+  const dir = p.trade_type==="BUY"?"매수":"매도";
   const biasTags=(r.bias_types||[]).length
     ? r.bias_types.map(b=>`<span class="tag">${esc(b)}</span>`).join("")
     : `<span class="tag">감지된 편향 없음</span>`;
 
-  // 시세 섹션
-  let market="";
-  if(m && m.current_price!=null){
-    const rp=m.return_pct;
-    const rpHtml = rp==null ? "-" : `<span class="${rp>=0?'up':'down'}">${rp>=0?'+':''}${rp}%</span>`;
-    const vsHigh = m.price_vs_52w_high!=null ? Math.round(m.price_vs_52w_high*100)+"%" : "-";
-    const vr = m.volume_ratio!=null ? m.volume_ratio.toFixed(2)+"배" : "-";
-    market=`<div class="sec"><h3>실시간 시세 ${m.as_of?("· 기준 "+m.as_of):""}</h3>
-      <div class="grid">
-        <div class="metric"><div class="k">현재가</div><div class="v">${won(m.current_price)}</div></div>
-        <div class="metric"><div class="k">진입가</div><div class="v">${won(m.entry_price!=null?m.entry_price:payload.price)}</div></div>
-        <div class="metric"><div class="k">평가 수익률</div><div class="v">${rpHtml}</div></div>
-        <div class="metric"><div class="k">52주 고가</div><div class="v">${won(m.high_52w)}</div></div>
-        <div class="metric"><div class="k">52주 저가</div><div class="v">${won(m.low_52w)}</div></div>
-        <div class="metric"><div class="k">52주 고점대비 · 거래량</div><div class="v" style="font-size:14px">${vsHigh} · ${vr}</div></div>
-      </div></div>`;
+  // hero: 수익률 (시세 있으면) / 없으면 편향점수
+  let hero="";
+  if(m && m.return_pct!=null){
+    const rp=m.return_pct, cls=rp>=0?"up-c":"down-c";
+    hero=`<div class="hero"><div class="k">평가 수익률</div>
+      <div class="big ${cls}">${rp>=0?"+":""}${rp}%</div>
+      <div class="px">${won(m.entry_price!=null?m.entry_price:p.price)} → ${won(m.current_price)}</div></div>`;
   } else {
-    market=`<div class="sec"><h3>실시간 시세</h3><div class="detail" style="color:var(--muted)">시세 조회 불가 — 텍스트 편향만 분석했습니다.</div></div>`;
+    hero=`<div class="hero"><div class="k">편향 점수</div><div class="big">${r.bias_score}</div>
+      <div class="px">10점에 가까울수록 위험</div></div>`;
   }
 
-  // 뉴스 섹션
+  // 시세 rows
+  let rows="";
+  if(m && m.current_price!=null){
+    const vsHigh=m.price_vs_52w_high!=null?Math.round(m.price_vs_52w_high*100)+"%":"-";
+    const vr=m.volume_ratio!=null?m.volume_ratio.toFixed(2)+"배":"-";
+    rows=`<div class="block"><h3>실시간 시세${m.as_of?(" · "+m.as_of+" 기준"):""}</h3><div class="rows">
+      <div class="r"><span class="k">현재가</span><span class="v">${won(m.current_price)}</span></div>
+      <div class="r"><span class="k">52주 고가 / 저가</span><span class="v">${won(m.high_52w)} / ${won(m.low_52w)}</span></div>
+      <div class="r"><span class="k">52주 고점 대비</span><span class="v">${vsHigh}</span></div>
+      <div class="r"><span class="k">거래량 (평균 대비)</span><span class="v">${vr}</span></div>
+    </div></div>`;
+  }
+
+  // 뉴스
   let newsHtml="";
   if(news){
     const sl=news.sentiment_label||"NEUTRAL";
-    const heads=(news.headlines||[]).map(h=>
-      h.link ? `<a href="${esc(h.link)}" target="_blank" rel="noopener">📰 ${esc(h.title)}</a>`
-             : `<div class="detail">📰 ${esc(h.title)}</div>`).join("");
-    newsHtml=`<div class="sec news"><h3>관련 뉴스 (${news.article_count||0}건)
-        <span class="badge ${sl}" style="margin-left:6px">${SENT_KR[sl]||sl} ${news.sentiment_score}</span></h3>
-      ${news.news_summary?`<div class="verdict" style="font-size:14px;margin-bottom:10px">${esc(news.news_summary)}</div>`:""}
-      ${heads||'<div class="detail" style="color:var(--muted)">관련 기사를 찾지 못했습니다.</div>'}</div>`;
+    const heads=(news.headlines||[]).map(h=> h.link
+      ? `<a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.title)}</a>`
+      : `<div class="h">${esc(h.title)}</div>`).join("");
+    newsHtml=`<div class="block news"><h3>관련 뉴스 ${news.article_count||0}건
+      <span class="sent ${sl}">${SENT_KR[sl]||sl} ${news.sentiment_score}</span></h3>
+      ${news.news_summary?`<div class="verdict" style="font-size:14px;margin-bottom:6px">${esc(news.news_summary)}</div>`:""}
+      ${heads||'<div class="ad">관련 기사를 찾지 못했어요.</div>'}</div>`;
   }
 
-  const counters=(a2.counter_arguments||[]).map(c=>`<div class="detail">· ${esc(c)}</div>`).join("");
+  const counters=(a2.counter_arguments||[]).map(c=>`<div class="ad">· ${esc(c)}</div>`).join("");
   $("result").innerHTML=
-    `<div class="head"><strong style="font-size:16px">${esc(title)}</strong>
-       <span class="badge ${risk}">${RISK_KR[risk]||risk} · ${r.bias_score}</span></div>
-     <div class="tags">${biasTags}</div>
-     ${market}
-     <div class="sec"><h3>종합 판정</h3>
+    `<div class="rhead">${avatar(p.ticker, r.company||p.ticker, 48)}
+       <div class="meta"><div class="nm">${esc(r.company||p.ticker)}</div>
+         <div class="sub">${p.ticker} · ${dir}</div></div>
+       <span class="pill ${risk}">${RISK_KR[risk]||risk} · ${r.bias_score}</span></div>
+     ${hero}
+     <div style="margin-top:6px">${biasTags}</div>
+     ${rows}
+     <div class="block"><h3>🧑‍⚖️ 종합 판정</h3>
        <div class="verdict">${esc(r.final_verdict)}</div>
-       ${r.improvement_memo?`<div class="memo"><span class="k">개선 제안</span>${esc(r.improvement_memo)}</div>`:""}</div>
+       ${r.improvement_memo?`<div class="memo"><b>개선 제안</b>${esc(r.improvement_memo)}</div>`:""}</div>
      ${newsHtml}
-     <div class="sec"><h3>에이전트별 분석</h3>
-       <div class="agent"><div class="name">🔎 편향 감지</div><div class="detail">확신도 ${a1.confidence??"-"} · 감지 ${(a1.bias_types||r.bias_types||[]).join(", ")||"없음"}</div></div>
-       <div class="agent"><div class="name">😈 악마의 변호인</div><div class="detail">논리 취약성 ${a2.weakness_score??"-"}</div>${counters}</div>
-       <div class="agent"><div class="name">📈 시장 맥락</div><div class="detail">${ALIGN_KR[a3.market_alignment]||a3.market_alignment||"-"}${a3.context_summary?(" — "+esc(a3.context_summary)):""}</div></div>
+     <div class="block"><h3>🔬 분석가별 의견</h3>
+       <div class="agent"><div class="an">🔎 편향 감지</div><div class="ad">확신도 ${a1.confidence??"-"} · 감지 ${(a1.bias_types||r.bias_types||[]).join(", ")||"없음"}</div></div>
+       <div class="agent"><div class="an">😈 악마의 변호인</div><div class="ad">논리 취약성 ${a2.weakness_score??"-"}</div>${counters}</div>
+       <div class="agent"><div class="an">📈 시장 맥락</div><div class="ad">${ALIGN_KR[a3.market_alignment]||a3.market_alignment||"-"}${a3.context_summary?(" — "+esc(a3.context_summary)):""}</div></div>
      </div>`;
   $("result").classList.remove("hidden");
-  $("result").scrollIntoView({behavior:"smooth"});
+  $("result").scrollIntoView({behavior:"smooth", block:"start"});
 }
 </script>
 </body>
