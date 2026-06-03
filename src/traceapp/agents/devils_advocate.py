@@ -14,4 +14,5 @@ class DevilsAdvocate:
         return {
             "counter_arguments": parsed.get("counter_arguments", []),
             "weakness_score": float(parsed.get("weakness_score", 0.0)),
+            "comment": parsed.get("comment", ""),
         }

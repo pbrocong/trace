@@ -23,9 +23,14 @@ def redact_result(result: dict, terms: list[str]) -> dict:
     for field in ("final_verdict", "improvement_memo"):
         if isinstance(out.get(field), str):
             out[field] = redact_text(out[field], terms)
-    a3 = out.get("agent_verdicts", {}).get("agent3")
-    if isinstance(a3, dict) and isinstance(a3.get("context_summary"), str):
-        a3["context_summary"] = redact_text(a3["context_summary"], terms)
+    verdicts = out.get("agent_verdicts", {})
+    for key in ("agent1", "agent2", "agent3"):
+        agent = verdicts.get(key)
+        if not isinstance(agent, dict):
+            continue
+        for field in ("comment", "context_summary"):
+            if isinstance(agent.get(field), str):
+                agent[field] = redact_text(agent[field], terms)
     return out
 
 

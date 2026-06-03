@@ -14,4 +14,5 @@ class BiasDetector:
         return {
             "bias_types": parsed.get("bias_types", []),
             "confidence": float(parsed.get("confidence", 0.0)),
+            "comment": parsed.get("comment", ""),
         }

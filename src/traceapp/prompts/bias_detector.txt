@@ -6,5 +6,7 @@
 - CONFIRMATION: 자기 예상만 확인하는 태도
 
 반드시 아래 JSON 형식으로만 답하세요:
-{"bias_types": ["..."], "confidence": 0.0}
+{"bias_types": ["..."], "confidence": 0.0, "comment": "2~3문장 설명"}
 confidence는 감지 확신도 0.0~1.0.
+comment는 어떤 단서로 그 편향을 감지했는지 2~3문장으로 친근하게 설명하세요.
+특정 기업명·종목명은 쓰지 말고 '이 매매'로 지칭하세요.

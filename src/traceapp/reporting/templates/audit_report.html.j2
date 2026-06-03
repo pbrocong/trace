@@ -2,57 +2,154 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>TRACE 감사 리포트</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRACE 누적 감사 리포트</title>
+<link rel="stylesheet" as="style" crossorigin
+  href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
-  :root { --bg:#0F0F0F; --card:#1A1A1A; --txt:#EDEDED; --muted:#888;
-          --red:#E5484D; --orange:#F5A623; --green:#30A46C; }
+  :root {
+    --bg:#F2F4F6; --card:#FFFFFF; --fill:#F2F4F6; --line:#E5E8EB;
+    --t1:#191F28; --t2:#4E5968; --t3:#8B95A1;
+    --blue:#3182F6; --blue-d:#1B64DA;
+    --up:#F04452; --down:#3182F6; --amber:#FF9500; --green:#15B86B;
+  }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--txt);
-         font-family:'Inter','Noto Sans KR',sans-serif; padding:40px; }
-  h1 { font-size:28px; letter-spacing:-0.02em; margin-bottom:4px; }
-  .period { color:var(--muted); margin-bottom:32px; }
-  .summary { display:flex; gap:16px; margin-bottom:32px; }
-  .stat { background:var(--card); border-radius:14px; padding:20px 24px; flex:1;
-          box-shadow:0 1px 3px rgba(0,0,0,.4); }
-  .stat .label { color:var(--muted); font-size:13px; }
-  .stat .value { font-size:30px; font-weight:600; margin-top:6px; }
-  .card { background:var(--card); border-radius:14px; padding:24px;
-          margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.4); }
-  .badge { display:inline-block; padding:3px 10px; border-radius:999px;
-           font-size:12px; font-weight:600; }
-  .HIGH_RISK { background:rgba(229,72,77,.15); color:var(--red); }
-  .MODERATE  { background:rgba(245,166,35,.15); color:var(--orange); }
-  .LOGICAL   { background:rgba(48,164,108,.15); color:var(--green); }
-  .verdict { margin-top:14px; line-height:1.6; }
-  .agents { margin-top:14px; font-size:13px; color:var(--muted); }
+  body { background:var(--bg); color:var(--t1);
+    font-family:'Pretendard Variable',Pretendard,-apple-system,sans-serif;
+    line-height:1.5; padding:32px 16px 80px; letter-spacing:-0.01em; }
+  .wrap { max-width:520px; margin:0 auto; }
+  .top { display:flex; align-items:center; gap:8px; margin-bottom:18px; }
+  .brand { display:flex; align-items:center; gap:8px; }
+  .brand .dot { width:26px; height:26px; border-radius:8px; background:var(--blue);
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:15px; }
+  .brand b { font-size:18px; font-weight:800; letter-spacing:-0.03em; }
+  .top .reset { margin-left:auto; background:#fff; border:1px solid var(--line); color:var(--t2);
+    border-radius:10px; padding:8px 14px; font-size:13px; font-weight:700; cursor:pointer;
+    font-family:inherit; }
+  .top .reset:hover { background:#FFF0F0; color:var(--up); border-color:#FFD9D9; }
+  h1 { font-size:24px; font-weight:800; letter-spacing:-0.03em; }
+  .period { color:var(--t3); font-size:14px; font-weight:500; margin:4px 0 20px; }
+
+  .card { background:var(--card); border-radius:24px; padding:24px; margin-bottom:16px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .hero { text-align:center; padding:8px 0 4px; }
+  .hero .k { color:var(--t3); font-size:13px; font-weight:600; }
+  .hero .big { font-size:42px; font-weight:800; letter-spacing:-0.04em; margin-top:4px; line-height:1.1; }
+  .hero .px { color:var(--t2); font-size:14px; font-weight:600; margin-top:6px; }
+  .up-c { color:var(--up); } .down-c { color:var(--down); }
+  .stats { display:flex; gap:10px; margin-top:20px; }
+  .stat { flex:1; background:var(--fill); border-radius:16px; padding:14px; text-align:center; }
+  .stat .v { font-size:20px; font-weight:800; } .stat .l { color:var(--t3); font-size:12px; font-weight:600; margin-top:3px; }
+
+  .rhead { display:flex; align-items:center; gap:13px; margin-bottom:12px; }
+  .avatar { width:44px; height:44px; border-radius:50%; background:#fff; border:1px solid var(--line);
+    flex:none; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; }
+  .avatar img { width:100%; height:100%; object-fit:contain; }
+  .avatar span { display:none; color:#fff; font-weight:800; font-size:18px; }
+  .avatar.noimg { background:var(--blue); border-color:transparent; }
+  .avatar.noimg img { display:none; } .avatar.noimg span { display:block; }
+  .rhead .meta { flex:1; min-width:0; }
+  .rhead .nm { font-size:17px; font-weight:800; }
+  .rhead .sub { color:var(--t3); font-size:13px; font-weight:500; margin-top:1px; }
+  .rhead .ret { text-align:right; font-weight:800; font-size:16px; }
+  .pill { display:inline-flex; padding:5px 11px; border-radius:999px; font-size:12px; font-weight:700; }
+  .HIGH_RISK { background:#FFEBEE; color:var(--up); }
+  .MODERATE  { background:#FFF4E5; color:var(--amber); }
+  .LOGICAL   { background:#E7F7EF; color:var(--green); }
+  .tags { margin:4px 0 10px; }
+  .tag { display:inline-block; background:var(--fill); border-radius:8px; padding:4px 10px;
+    font-size:12px; font-weight:700; color:var(--t2); margin:0 6px 6px 0; }
+  .verdict { font-size:14px; line-height:1.6; color:var(--t1); }
+  .memo { margin-top:10px; background:#EBF3FE; border-radius:12px; padding:12px 14px;
+    font-size:13px; line-height:1.55; color:#1B4C9B; }
+  .memo b { display:block; font-size:11px; color:var(--blue); margin-bottom:3px; }
+  .agents { margin-top:14px; border-top:1px solid var(--line); padding-top:6px; }
+  .ag { padding:10px 0; border-bottom:1px solid var(--line); }
+  .ag:last-child { border-bottom:none; }
+  .ag .an { font-size:13px; font-weight:700; }
+  .ag .as { color:var(--t3); font-size:12px; font-weight:600; margin-left:6px; }
+  .ag .ac { color:var(--t2); font-size:13px; line-height:1.55; margin-top:3px; }
+  .empty { text-align:center; color:var(--t3); padding:48px 0; font-weight:600; }
 </style>
 </head>
 <body>
-  <h1>TRACE — 투자 행동 편향 감사 리포트</h1>
-  <div class="period">분석 기간: {{ period }}</div>
+<div class="wrap">
+  <div class="top">
+    <span class="brand"><span class="dot">T</span><b>TRACE</b></span>
+    <button class="reset" onclick="resetReport()">초기화</button>
+  </div>
+  <h1>누적 감사 리포트</h1>
+  <div class="period">분석 기간 · {{ period }}</div>
 
-  <div class="summary">
-    <div class="stat"><div class="label">총 감사 매매</div><div class="value">{{ total }}건</div></div>
-    <div class="stat"><div class="label">평균 편향 점수</div><div class="value">{{ avg_score }}</div></div>
+  {% if audits %}
+  <div class="card">
+    <div class="hero">
+      <div class="k">전체 평가 수익률</div>
+      {% if stats.total_return_pct is not none %}
+        <div class="big {{ 'up-c' if stats.total_return_pct >= 0 else 'down-c' }}">
+          {{ "%+.2f"|format(stats.total_return_pct) }}%</div>
+        <div class="px">평가손익 {{ "{:+,.0f}".format(stats.total_pl) }}원
+          · 평가금액 {{ "{:,.0f}".format(stats.valuation) }}원</div>
+      {% else %}
+        <div class="big">–</div><div class="px">시세 조회 가능한 종목이 없어요</div>
+      {% endif %}
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v">{{ stats.total }}건</div><div class="l">감사한 매매</div></div>
+      <div class="stat"><div class="v">{{ stats.avg_score }}</div><div class="l">평균 편향점수</div></div>
+      <div class="stat"><div class="v">{{ stats.high_risk }}건</div><div class="l">고위험</div></div>
+    </div>
   </div>
 
   {% for a in audits %}
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong>{{ a.ticker_label }}</strong>
-      <span class="badge {{ a.risk_tag }}">{{ a.risk_tag }} · {{ a.bias_score }}</span>
+    <div class="rhead">
+      <div class="avatar">
+        <img src="https://static.toss.im/png-icons/securities/icn-sec-fill-{{ a.ticker }}.png"
+             alt="" onerror="this.parentNode.classList.add('noimg')">
+        <span>{{ a.company[0] }}</span>
+      </div>
+      <div class="meta">
+        <div class="nm">{{ a.company }}</div>
+        <div class="sub">{{ a.ticker }} · {{ a.traded_at }} · {{ "매수" if a.trade_type == "BUY" else "매도" }}</div>
+      </div>
+      <div>
+        {% if a.return_pct is not none %}
+        <div class="ret {{ 'up-c' if a.return_pct >= 0 else 'down-c' }}">{{ "%+.2f"|format(a.return_pct) }}%</div>
+        {% endif %}
+        <span class="pill {{ a.risk_tag }}">{{ {'HIGH_RISK':'고위험','MODERATE':'주의','LOGICAL':'합리적'}[a.risk_tag] }} · {{ a.bias_score }}</span>
+      </div>
     </div>
-    <div style="color:var(--muted);font-size:13px;margin-top:4px;">
-      {{ a.traded_at }} · 편향: {{ a.bias_types | join(", ") or "없음" }}
+    <div class="tags">
+      {% for b in a.bias_types %}<span class="tag">{{ b }}</span>{% else %}<span class="tag">편향 없음</span>{% endfor %}
     </div>
     <div class="verdict">{{ a.final_verdict }}</div>
-    {% if a.improvement_memo %}<div class="verdict" style="color:var(--muted);font-size:13px;">개선 제안: {{ a.improvement_memo }}</div>{% endif %}
+    {% if a.improvement_memo %}<div class="memo"><b>개선 제안</b>{{ a.improvement_memo }}</div>{% endif %}
     <div class="agents">
-      Agent1 확신도 {{ a.agent_verdicts.get('agent1', {}).get('confidence', '-') }} ·
-      Agent2 취약성 {{ a.agent_verdicts.get('agent2', {}).get('weakness_score', '-') }} ·
-      Agent3 시장정합 {{ a.agent_verdicts.get('agent3', {}).get('market_alignment', '-') }}
+      <div class="ag"><span class="an">🔎 편향 감지</span><span class="as">확신도 {{ a.agent_verdicts.get('agent1', {}).get('confidence', '-') }}</span>
+        {% if a.agent_verdicts.get('agent1', {}).get('comment') %}<div class="ac">{{ a.agent_verdicts.agent1.comment }}</div>{% endif %}</div>
+      <div class="ag"><span class="an">😈 악마의 변호인</span><span class="as">취약성 {{ a.agent_verdicts.get('agent2', {}).get('weakness_score', '-') }}</span>
+        {% if a.agent_verdicts.get('agent2', {}).get('comment') %}<div class="ac">{{ a.agent_verdicts.agent2.comment }}</div>{% endif %}</div>
+      <div class="ag"><span class="an">📈 시장 맥락</span><span class="as">{{ {'WITH':'흐름 일치','AGAINST':'흐름 역행','NEUTRAL':'보류'}.get(a.agent_verdicts.get('agent3', {}).get('market_alignment'), '-') }}</span>
+        {% if a.agent_verdicts.get('agent3', {}).get('context_summary') %}<div class="ac">{{ a.agent_verdicts.agent3.context_summary }}</div>{% endif %}</div>
     </div>
   </div>
   {% endfor %}
+
+  {% else %}
+  <div class="card"><div class="empty">아직 감사한 매매가 없어요.<br>매매를 입력하고 분석해 보세요.</div></div>
+  {% endif %}
+</div>
+
+<script>
+async function resetReport(){
+  if(!confirm("누적 리포트를 초기화할까요?\n모든 매매일지와 감사 결과가 삭제됩니다.")) return;
+  try{
+    const r = await fetch("/reports/reset", {method:"POST"});
+    if(!r.ok) throw new Error(r.status);
+    location.reload();
+  }catch(e){ alert("초기화 실패: " + e); }
+}
+</script>
 </body>
 </html>

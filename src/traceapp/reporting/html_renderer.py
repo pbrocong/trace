@@ -7,8 +7,15 @@ _env = Environment(
     autoescape=select_autoescape(["html", "j2"]),
 )
 
-def render_audit_report(audits: list[dict], period: str) -> str:
+def render_audit_report(audits: list[dict], period: str, stats: dict | None = None) -> str:
     template = _env.get_template("audit_report.html.j2")
-    avg = round(sum(a["bias_score"] for a in audits) / len(audits), 1) if audits else 0
-    return template.render(audits=audits, period=period,
-                           total=len(audits), avg_score=avg)
+    if stats is None:
+        avg = round(sum(a["bias_score"] for a in audits) / len(audits), 1) if audits else 0
+        stats = {
+            "total": len(audits),
+            "avg_score": avg,
+            "high_risk": sum(1 for a in audits if a.get("risk_tag") == "HIGH_RISK"),
+            "total_return_pct": None, "total_pl": None,
+            "valuation": None, "cost": None, "priced": 0,
+        }
+    return template.render(audits=audits, period=period, stats=stats)

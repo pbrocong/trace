@@ -58,6 +58,13 @@ class KrxMarketProvider:
             "price_vs_52w_high": (current / high_52w) if high_52w else 0.0,
         }
 
+    def latest_price(self, ticker: str, today: Optional[str] = None) -> Optional[float]:
+        """최신 거래일 종가만 빠르게 조회 (누적 리포트 전체 수익률 집계용)."""
+        end = today or datetime.now().strftime("%Y%m%d")
+        start = (datetime.strptime(end, "%Y%m%d") - timedelta(days=14)).strftime("%Y%m%d")
+        records = self._raw_fetcher(ticker, start, end)
+        return records[-1]["close"] if records else None
+
     def current_context(self, ticker: str, entry_price: Optional[float] = None,
                         lookback_days: int = 400, today: Optional[str] = None) -> dict:
         """오늘(최신 거래일) 기준 실시간 시세 맥락 + 진입가 대비 수익률.

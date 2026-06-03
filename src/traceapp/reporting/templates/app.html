@@ -301,9 +301,9 @@ function render(r, p){
        ${r.improvement_memo?`<div class="memo"><b>개선 제안</b>${esc(r.improvement_memo)}</div>`:""}</div>
      ${newsHtml}
      <div class="block"><h3>🔬 분석가별 의견</h3>
-       <div class="agent"><div class="an">🔎 편향 감지</div><div class="ad">확신도 ${a1.confidence??"-"} · 감지 ${(a1.bias_types||r.bias_types||[]).join(", ")||"없음"}</div></div>
-       <div class="agent"><div class="an">😈 악마의 변호인</div><div class="ad">논리 취약성 ${a2.weakness_score??"-"}</div>${counters}</div>
-       <div class="agent"><div class="an">📈 시장 맥락</div><div class="ad">${ALIGN_KR[a3.market_alignment]||a3.market_alignment||"-"}${a3.context_summary?(" — "+esc(a3.context_summary)):""}</div></div>
+       <div class="agent"><div class="an">🔎 편향 감지 <span style="color:var(--t3);font-weight:600">확신도 ${a1.confidence??"-"}</span></div>${a1.comment?`<div class="ad">${esc(a1.comment)}</div>`:`<div class="ad">감지 ${(a1.bias_types||r.bias_types||[]).join(", ")||"없음"}</div>`}</div>
+       <div class="agent"><div class="an">😈 악마의 변호인 <span style="color:var(--t3);font-weight:600">취약성 ${a2.weakness_score??"-"}</span></div>${a2.comment?`<div class="ad">${esc(a2.comment)}</div>`:""}${counters}</div>
+       <div class="agent"><div class="an">📈 시장 맥락 <span style="color:var(--t3);font-weight:600">${ALIGN_KR[a3.market_alignment]||a3.market_alignment||"-"}</span></div>${a3.context_summary?`<div class="ad">${esc(a3.context_summary)}</div>`:""}</div>
      </div>`;
   $("result").classList.remove("hidden");
   $("result").scrollIntoView({behavior:"smooth", block:"start"});

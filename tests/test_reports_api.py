@@ -6,6 +6,13 @@ from sqlalchemy.pool import StaticPool
 from traceapp.main import app
 from traceapp.db import Base, get_db
 from traceapp.models import Trade, BiasAudit
+from traceapp.routers.reports import get_market_provider
+
+
+class _FakeMarket:
+    def latest_price(self, ticker, today=None):
+        return 90000.0   # 진입가 70000 대비 +28.57% (네트워크 없이 결정적)
+
 
 def _client():
     engine = create_engine("sqlite:///:memory:", future=True,
@@ -25,15 +32,31 @@ def _client():
     def override():
         yield s
     app.dependency_overrides[get_db] = override
-    return TestClient(app)
+    app.dependency_overrides[get_market_provider] = lambda: _FakeMarket()
+    return TestClient(app), s
 
 def test_get_dashboard_html():
-    client = _client()
+    client, _ = _client()
     resp = client.get("/reports/dashboard")
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
     assert "TRACE" in resp.text
     assert "FOMO" in resp.text
+    assert "삼성전자" in resp.text       # 실제 종목명
+    assert "+28.57%" in resp.text       # 전체 수익률 집계
+
+
+def test_reset_clears_reports():
+    client, session = _client()
+    assert session.query(BiasAudit).count() == 1
+    resp = client.post("/reports/reset")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "reset"
+    assert session.query(BiasAudit).count() == 0
+    assert session.query(Trade).count() == 0
+    # 초기화 후 대시보드는 빈 상태 안내
+    dash = client.get("/reports/dashboard")
+    assert "아직 감사한 매매가 없어요" in dash.text
 
 
 async def _fake_pdf(html, path):
@@ -44,7 +67,7 @@ async def _fake_pdf(html, path):
 
 
 def test_get_report_pdf(monkeypatch):
-    client = _client()
+    client, _ = _client()
     monkeypatch.setattr("traceapp.routers.reports.html_to_pdf", _fake_pdf)
     resp = client.get("/reports/pdf")
     assert resp.status_code == 200
@@ -54,7 +77,7 @@ def test_get_report_pdf(monkeypatch):
 
 
 def test_get_test_manual_html():
-    client = _client()
+    client, _ = _client()
     resp = client.get("/reports/test-manual")
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
@@ -63,7 +86,7 @@ def test_get_test_manual_html():
 
 
 def test_get_test_manual_pdf(monkeypatch):
-    client = _client()
+    client, _ = _client()
     monkeypatch.setattr("traceapp.routers.reports.html_to_pdf", _fake_pdf)
     resp = client.get("/reports/test-manual/pdf")
     assert resp.status_code == 200
