@@ -1,6 +1,7 @@
 import os
 import sys
 import tempfile
+from collections import Counter
 from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse, FileResponse
 from starlette.background import BackgroundTask
@@ -67,6 +68,16 @@ def _aggregate(audits: list[dict]) -> dict:
     cost = sum(a["entry_price"] * a["quantity"] for a in audits if a["current_price"])
     valuation = sum(a["current_price"] * a["quantity"] for a in audits if a["current_price"])
     total_return = round((valuation - cost) / cost * 100, 2) if cost else None
+
+    counter: Counter[str] = Counter()
+    for a in audits:
+        counter.update(a.get("bias_types") or [])
+    max_count = max(counter.values(), default=0)
+    bias_pattern = [
+        {"type": t, "count": c, "ratio": (c / max_count) if max_count else 0.0}
+        for t, c in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+    ]
+
     return {
         "total": total,
         "avg_score": avg_score,
@@ -76,6 +87,7 @@ def _aggregate(audits: list[dict]) -> dict:
         "total_pl": round(valuation - cost) if cost else None,
         "valuation": round(valuation) if cost else None,
         "cost": round(cost) if cost else None,
+        "bias_pattern": bias_pattern,
     }
 
 

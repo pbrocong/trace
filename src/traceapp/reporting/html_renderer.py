@@ -17,5 +17,6 @@ def render_audit_report(audits: list[dict], period: str, stats: dict | None = No
             "high_risk": sum(1 for a in audits if a.get("risk_tag") == "HIGH_RISK"),
             "total_return_pct": None, "total_pl": None,
             "valuation": None, "cost": None, "priced": 0,
+            "bias_pattern": [],
         }
     return template.render(audits=audits, period=period, stats=stats)

@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 from traceapp.main import app
 from traceapp.db import Base, get_db
 from traceapp.models import Trade, BiasAudit
-from traceapp.routers.reports import get_market_provider
+from traceapp.routers.reports import get_market_provider, _aggregate
 
 
 class _FakeMarket:
@@ -92,3 +92,32 @@ def test_get_test_manual_pdf(monkeypatch):
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content.startswith(b"%PDF")
+
+
+def _audit(bias_types, score=5.0):
+    # _aggregate가 참조하는 키만 채운 최소 dict (시세 없음 → cost/valuation 스킵)
+    return {"bias_types": bias_types, "bias_score": score,
+            "entry_price": 0.0, "quantity": 0, "current_price": None,
+            "risk_tag": "MODERATE"}
+
+
+def test_aggregate_bias_pattern_counts_and_order():
+    audits = [
+        _audit(["FOMO", "추격매수"]),
+        _audit(["FOMO"]),
+        _audit(["확증 편향", "FOMO"]),
+    ]
+    pattern = _aggregate(audits)["bias_pattern"]
+    counts = {p["type"]: p["count"] for p in pattern}
+    assert counts == {"FOMO": 3, "추격매수": 1, "확증 편향": 1}
+    # 최다 빈도가 맨 앞, ratio는 max 기준 정규화(FOMO 3 → 1.0)
+    assert pattern[0]["type"] == "FOMO"
+    assert pattern[0]["count"] == 3 and pattern[0]["ratio"] == 1.0
+    # 동점(count=1)은 type 유니코드 오름차순 → 결정적
+    tied = [p["type"] for p in pattern if p["count"] == 1]
+    assert tied == sorted(tied)
+
+
+def test_aggregate_bias_pattern_empty_when_no_bias():
+    assert _aggregate([_audit([])])["bias_pattern"] == []
+    assert _aggregate([])["bias_pattern"] == []
