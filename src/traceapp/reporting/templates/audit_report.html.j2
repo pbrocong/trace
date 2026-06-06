@@ -75,7 +75,7 @@
   .bp-row:last-child { margin-bottom:0; }
   .bp-name { font-size:13px; font-weight:700; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .bp-bar { height:10px; background:var(--fill); border-radius:999px; overflow:hidden; }
-  .bp-bar i { display:block; height:100%; background:var(--blue); border-radius:999px; min-width:6px; }
+  .bp-bar span { display:block; height:100%; background:var(--blue); border-radius:999px; min-width:6px; }
   .bp-cnt { font-size:13px; font-weight:800; color:var(--t1); text-align:right; }
 </style>
 </head>
@@ -113,8 +113,8 @@
     <div class="cap">내 편향 패턴</div>
     {% for p in stats.bias_pattern %}
     <div class="bp-row">
-      <span class="bp-name">{{ p.type }}</span>
-      <span class="bp-bar"><i style="width: {{ (p.ratio * 100)|round(0, 'floor')|int }}%"></i></span>
+      <span class="bp-name" title="{{ p.type }}">{{ p.type }}</span>
+      <span class="bp-bar"><span style="width: {{ (p.ratio * 100)|round(0, 'floor')|int }}%"></span></span>
       <span class="bp-cnt">{{ p.count }}회</span>
     </div>
     {% endfor %}

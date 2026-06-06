@@ -129,3 +129,4 @@ def test_dashboard_shows_bias_pattern_card():
     assert "내 편향 패턴" in resp.text
     assert "1회" in resp.text          # FOMO 1건 → "1회"
     assert "bp-bar" in resp.text       # 막대 요소 렌더 확인
+    assert "width: 100%" in resp.text  # FOMO ratio 1.0 → 100% 막대 폭
