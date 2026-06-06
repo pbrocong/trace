@@ -70,6 +70,13 @@
   .ag .as { color:var(--t3); font-size:12px; font-weight:600; margin-left:6px; }
   .ag .ac { color:var(--t2); font-size:13px; line-height:1.55; margin-top:3px; }
   .empty { text-align:center; color:var(--t3); padding:48px 0; font-weight:600; }
+  .cap { font-size:13px; font-weight:700; color:var(--t3); margin-bottom:14px; letter-spacing:0.02em; }
+  .bp-row { display:grid; grid-template-columns:96px 1fr 40px; align-items:center; gap:10px; margin-bottom:10px; }
+  .bp-row:last-child { margin-bottom:0; }
+  .bp-name { font-size:13px; font-weight:700; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bp-bar { height:10px; background:var(--fill); border-radius:999px; overflow:hidden; }
+  .bp-bar i { display:block; height:100%; background:var(--blue); border-radius:999px; min-width:6px; }
+  .bp-cnt { font-size:13px; font-weight:800; color:var(--t1); text-align:right; }
 </style>
 </head>
 <body>
@@ -100,6 +107,19 @@
       <div class="stat"><div class="v">{{ stats.high_risk }}건</div><div class="l">고위험</div></div>
     </div>
   </div>
+
+  {% if stats.bias_pattern %}
+  <div class="card">
+    <div class="cap">내 편향 패턴</div>
+    {% for p in stats.bias_pattern %}
+    <div class="bp-row">
+      <span class="bp-name">{{ p.type }}</span>
+      <span class="bp-bar"><i style="width: {{ (p.ratio * 100)|round(0, 'floor')|int }}%"></i></span>
+      <span class="bp-cnt">{{ p.count }}회</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
 
   {% for a in audits %}
   <div class="card">

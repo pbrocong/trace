@@ -121,3 +121,11 @@ def test_aggregate_bias_pattern_counts_and_order():
 def test_aggregate_bias_pattern_empty_when_no_bias():
     assert _aggregate([_audit([])])["bias_pattern"] == []
     assert _aggregate([])["bias_pattern"] == []
+
+
+def test_dashboard_shows_bias_pattern_card():
+    client, _ = _client()
+    resp = client.get("/reports/dashboard")
+    assert "내 편향 패턴" in resp.text
+    assert "1회" in resp.text          # FOMO 1건 → "1회"
+    assert "bp-bar" in resp.text       # 막대 요소 렌더 확인
