@@ -8,17 +8,21 @@
   - Public: 0.0.0.0/0 → Internet Gateway
   - Private: 로컬(VPC 내부) 라우트만 — 외부 라우트 없음
 
-## 2. Cloud DB for PostgreSQL  (Private Subnet 배치)
-- 2vCPU/2GB 인스턴스를 **Private Subnet (10.0.2.0/24)** 에 생성
-- DB명 trace_cloud, 사용자 trace 생성
-- ACG: NCP Server(Public)에서만 5432 인바운드 허용
-- 인터넷에서 직접 접근 불가 → DB 보안 격리 (2-Tier 핵심)
+## 2. Cloud DB for PostgreSQL  (Public Subnet 배치 + ACG 잠금)
+- 2vCPU/2GB 인스턴스를 **Public Subnet (10.0.1.0/24)** 에 생성
+- DB명 trace_cloud, 사용자 trace 생성 (**강한 비밀번호**)
+- **ACG: 5432 인바운드를 앱 서버 ACG(또는 앱 서버 사설 IP)에서만 허용 — `0.0.0.0/0` 금지**
+- **SSL 접속 강제**(sslmode=require), 비밀번호는 서버 `.env`에만 보관
+- ⚠️ 퍼블릭 서브넷 배치라 **네트워크 격리는 없다.** 보안은 전적으로
+  ACG 잠금·SSL·강한 자격증명에 의존하므로 위 3가지를 반드시 적용한다.
+- (참고) §1의 Private Subnet은 이 구성에서 DB에 미사용 — 향후 격리 강화 시 DB를
+  Private로 옮기면 됨.
 
 ## 3. Server (애플리케이션)  (Public Subnet 배치)
 - Standard 2vCPU/4GB, Ubuntu 22.04, **Public Subnet (10.0.1.0/24)**
 - Public IP 할당
 - ACG: Load Balancer에서만 8000 인바운드 허용
-- Private Subnet의 Cloud DB로는 아웃바운드 5432 허용
+- Cloud DB(Public Subnet)로 아웃바운드 5432 허용
 - 배포:
   git clone <repo> && cd project
   pip install -e .
@@ -43,4 +47,4 @@
 | Load Balancer | Public (10.0.1.0/24) | O (공인 IP) |
 | NCP Server | Public (10.0.1.0/24) | O (LB 경유) |
 | Object Storage | (NCP 관리형) | O (키 인증) |
-| Cloud DB | **Private (10.0.2.0/24)** | **X (Server만)** |
+| Cloud DB | Public (10.0.1.0/24) | △ ACG로 앱 서버만 허용 (`0.0.0.0/0` 금지) + SSL |

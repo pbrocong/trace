@@ -1,0 +1,20 @@
+# systemd 유닛 (Docker 대신 베어메탈로 운영할 때).
+# 설치: /etc/systemd/system/trace.service 로 복사 후
+#   sudo systemctl daemon-reload && sudo systemctl enable --now trace
+# 전제: /opt/trace 에 코드, /opt/trace/.venv 가상환경, /opt/trace/.env 비밀값(chmod 600).
+[Unit]
+Description=TRACE FastAPI (uvicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=trace
+WorkingDirectory=/opt/trace
+EnvironmentFile=/opt/trace/.env
+Environment=PYTHONIOENCODING=utf-8
+ExecStart=/opt/trace/.venv/bin/uvicorn traceapp.main:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
