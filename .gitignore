@@ -27,6 +27,10 @@ htmlcov/
 # OMC / Claude state
 .omc/
 .claude/
+# 서브에이전트 정의는 리포 공유 자산 — 예외 허용
+!.claude/
+!.claude/agents/
+!.claude/agents/*.md
 
 # Smoke / verify artifacts
 smoke*.db
