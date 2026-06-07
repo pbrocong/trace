@@ -1,0 +1,109 @@
+/* ===================================================================
+   TRACE — theme layer
+   Built on the Cal.com design system foundation (near-monochrome,
+   white canvas, near-black CTA, hairline cards, soft low-alpha shadows,
+   4px spacing, hierarchical radii). Two deliberate adaptations:
+     1) Cal Sans is Latin-only → swap to Pretendard for Korean UI/body.
+     2) Add the Korean market color convention (상승=빨강 / 하락=파랑)
+        as semantic profit/loss tokens — the one place chroma is allowed.
+   =================================================================== */
+
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css");
+@import "./ds-colors.css";
+@import "./ds-spacing.css";
+@import "./ds-typography.css";
+
+:root {
+  /* Pretendard everywhere — Cal Sans can't render Hangul */
+  --font-display: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Korean market convention — the only saturated color in the system */
+  --trace-up: #e5384f;        /* 상승 / 수익 — red */
+  --trace-up-soft: #fdecee;
+  --trace-down: #1d6ee5;      /* 하락 / 손실 — blue */
+  --trace-down-soft: #e9f1fd;
+
+  /* Risk grade tints (reuse semantic palette, restrained) */
+  --risk-low-bg: rgba(16,185,129,0.12);   --risk-low-fg: #0a7c5a;
+  --risk-mid-bg: rgba(245,158,11,0.14);    --risk-mid-fg: #9a6200;
+  --risk-high-bg: rgba(239,68,68,0.12);    --risk-high-fg: #b42318;
+
+  --app-w: 430px;             /* mobile app column width */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #eceef1;        /* neutral gray canvas behind the app column */
+  font-family: var(--font-sans);
+  color: var(--cal-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button { font-family: inherit; }
+
+/* The phone-width app column, centered on the gray canvas */
+.app-stage {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 24px 16px 64px;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: var(--app-w);
+  background: var(--cal-canvas);
+  border-radius: 28px;
+  box-shadow: 0 12px 40px rgba(17,24,39,0.10), 0 2px 8px rgba(17,24,39,0.04);
+  border: 1px solid var(--cal-hairline);
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 760px;
+}
+
+/* On narrow widths, tighten the frame but keep the app column intact */
+@media (max-width: 480px) {
+  .app-stage { padding: 10px 8px 40px; }
+  .app-shell { border-radius: 20px; }
+}
+
+/* Demo state switcher (lives on the gray canvas, above the device shell) */
+.demo-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  background: #fff;
+  border: 1px solid var(--cal-hairline);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Scroll region inside the shell */
+.app-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-scroll::-webkit-scrollbar { width: 0; }
+
+/* Utility */
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+.divider { height: 1px; background: var(--cal-hairline); border: 0; margin: 0; }
+.fade-in { animation: fadeIn 280ms var(--ease-standard) both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 360ms var(--ease-standard) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .fade-in, .rise { animation: none !important; }
+}
